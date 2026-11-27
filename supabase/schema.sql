@@ -33,3 +33,16 @@ create policy "Public insert access" on public.bounties for insert with check (t
 
 drop policy if exists "Public update access" on public.bounties;
 create policy "Public update access" on public.bounties for update using (true);
+
+-- Contributor Leaderboard SQL View (aggregates settled bounties per contributor wallet)
+create or replace view public.contributor_leaderboard as
+select
+  contributor_wallet,
+  count(*)::int as verified_prs_count,
+  sum(reward_sol)::numeric as total_sol_earned,
+  max(settled_at) as latest_settled_at
+from public.bounties
+where status = 'SETTLED' and contributor_wallet is not null
+group by contributor_wallet
+order by total_sol_earned desc, verified_prs_count desc;
+

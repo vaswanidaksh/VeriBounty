@@ -4,6 +4,7 @@ import MetricsStrip from "./components/MetricsStrip";
 import BountyCard from "./components/BountyCard";
 import CreateModal from "./components/CreateModal";
 import ClaimModal from "./components/ClaimModal";
+import LeaderboardView from "./components/LeaderboardView";
 import { useVeriBounty } from "./hooks/useVeriBounty";
 import {
   ExternalLink,
@@ -12,6 +13,7 @@ import {
   AlertCircle,
   Plus,
   Terminal,
+  Trophy,
 } from "lucide-react";
 
 export default function App() {
@@ -189,7 +191,7 @@ export default function App() {
 
         {/* Filter & Controls Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {["ALL", "OPEN", "SETTLED"].map((tab) => (
               <button
                 key={tab}
@@ -204,6 +206,19 @@ export default function App() {
                 {tab}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("LEADERBOARD")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-medium transition ${
+                statusFilter === "LEADERBOARD"
+                  ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                  : "border border-[#27272A] bg-[#121215] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <Trophy className="h-3.5 w-3.5 text-emerald-400" />
+              <span>LEADERBOARD</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -220,8 +235,14 @@ export default function App() {
           </div>
         </div>
 
-        {/* Bounty Board Grid */}
-        {filteredBounties.length === 0 ? (
+        {/* Bounty Board Grid or Contributor Leaderboard View */}
+        {statusFilter === "LEADERBOARD" ? (
+          <LeaderboardView
+            bounties={bounties}
+            connectedWallet={connectedWallet}
+            onSwitchToOpen={() => setStatusFilter("OPEN")}
+          />
+        ) : filteredBounties.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[#27272A] bg-[#121215]/50 p-12 text-center">
             <Terminal className="mx-auto h-8 w-8 text-zinc-500" />
             <h3 className="mt-3 text-sm font-semibold text-zinc-200">
