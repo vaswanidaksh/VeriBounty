@@ -13,12 +13,11 @@ import {
 } from "@solana/web3.js";
 import * as anchor from "@coral-xyz/anchor";
 import bs58 from "bs58";
+import idl from "../idl/veribounty.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const idlPath = path.join(__dirname, "..", "idl", "veribounty.json");
-const idl = JSON.parse(fs.readFileSync(idlPath, "utf8"));
 const writableDir = process.env.VERCEL ? os.tmpdir() : path.join(__dirname, "..");
 const localOracleKeyFile = path.join(writableDir, ".oracle-keypair.json");
 
