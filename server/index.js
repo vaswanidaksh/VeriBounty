@@ -34,7 +34,10 @@ const supabaseUrl = (
   process.env.SUPABASE_URL ||
   process.env.VITE_SUPABASE_URL ||
   ""
-).trim();
+)
+  .trim()
+  .replace(/\/rest\/v1\/?$/i, "")
+  .replace(/\/$/, "");
 const supabaseKey = (
   process.env.SUPABASE_ANON_KEY ||
   process.env.VITE_SUPABASE_ANON_KEY ||
