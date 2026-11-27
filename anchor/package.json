@@ -1,0 +1,17 @@
+{
+  "name": "veribounty-anchor",
+  "version": "0.1.0",
+  "description": "Anchor workspace & Mocha/Chai test suite for VeriBounty",
+  "private": true,
+  "scripts": {
+    "test": "mocha -t 1000000 tests/veribounty.js"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.29.0",
+    "@solana/web3.js": "^1.95.3"
+  },
+  "devDependencies": {
+    "chai": "^4.4.1",
+    "mocha": "^10.7.3"
+  }
+}

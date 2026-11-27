@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #09090b;
+  color: #f4f4f5;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+/* Crisp Linear/Vercel overrides for Solana Wallet Adapter Button */
+.wallet-adapter-button {
+  background-color: #18181b !important;
+  border: 1px solid #27272a !important;
+  color: #f4f4f5 !important;
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  height: 2.25rem !important;
+  padding: 0 0.875rem !important;
+  border-radius: 0.375rem !important;
+  line-height: 2.25rem !important;
+  transition: all 150ms ease !important;
+}
+
+.wallet-adapter-button:hover:not([disabled]) {
+  background-color: #27272a !important;
+  border-color: #3f3f46 !important;
+}
+
+.wallet-adapter-button-trigger {
+  background-color: #121215 !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  background-color: #121215 !important;
+  border: 1px solid #27272a !important;
+  border-radius: 0.5rem !important;
+  font-family: "Inter", sans-serif !important;
+}

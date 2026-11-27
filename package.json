@@ -1,0 +1,24 @@
+{
+  "name": "veribounty-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VeriBounty — Autonomous Open-Source & Security Bug Escrow on Solana",
+  "scripts": {
+    "install:all": "npm install --prefix anchor && npm install --prefix server && npm install --prefix web",
+    "build": "npm run build --prefix web",
+    "test": "npm test --prefix anchor",
+    "start:server": "npm start --prefix server",
+    "dev:web": "npm run dev --prefix web"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.29.0",
+    "@mendable/firecrawl-js": "^1.8.0",
+    "@solana/web3.js": "^1.95.3",
+    "@supabase/supabase-js": "^2.45.4",
+    "bs58": "^6.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1"
+  }
+}
