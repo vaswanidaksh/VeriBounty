@@ -254,8 +254,8 @@ export default function Sidebar({
         )}
       </div>
 
-      {/* DESKTOP SIDEBAR (Visible on lg: >=1024px) */}
-      <aside className="hidden lg:flex lg:min-h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[#F8F6F0]/12 lg:bg-[#060B19]/95 lg:p-5">
+      {/* DESKTOP SIDEBAR (Visible on lg: >=1024px — Sticky 100vh so bottom controls stay pinned on screen) */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto lg:border-r lg:border-[#F8F6F0]/12 lg:bg-[#060B19]/95 lg:p-5">
         <div className="space-y-6">
           {/* Brand Wordmark */}
           <div className="flex items-center justify-between">
