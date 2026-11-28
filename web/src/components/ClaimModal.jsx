@@ -102,8 +102,8 @@ export default function ClaimModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060B19]/80 p-4 backdrop-blur-md">
-      <div className="w-full max-w-lg rounded-2xl border border-[#F8F6F0]/20 bg-[#0A1128] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060B19]/80 p-3 backdrop-blur-md sm:p-4">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#F8F6F0]/20 bg-[#0A1128] shadow-2xl">
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-[#F8F6F0]/12 px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -137,7 +137,7 @@ export default function ClaimModal({
             <p className="mt-1.5 text-xs font-bold text-[#F8F6F0]">
               {bounty.title}
             </p>
-            <p className="mt-1 font-mono text-[11px] text-[#B8B2A6]">
+            <p className="mt-1 break-all font-mono text-[11px] text-[#B8B2A6]">
               PDA: {bounty.pda_address}
             </p>
           </div>

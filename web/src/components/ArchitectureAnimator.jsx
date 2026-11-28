@@ -134,8 +134,8 @@ export default function ArchitectureAnimator({
         </button>
       </div>
 
-      {/* Interactive 5-Node Motion Pipeline */}
-      <div className="relative mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-5">
+      {/* Interactive 5-Node Motion Pipeline: Horizontal swipe strip on mobile, 5-column grid on sm+ */}
+      <div className="no-scrollbar relative mt-4 flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
         {PIPELINE_NODES.map((node, index) => {
           const Icon = node.icon;
           const isCurrent = index === activeStep;
@@ -149,7 +149,7 @@ export default function ArchitectureAnimator({
                 setActiveStep(index);
                 setAutoPlay(false);
               }}
-              className={`group relative flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-300 ${
+              className={`group relative flex min-w-[175px] shrink-0 flex-col justify-between rounded-xl border p-3 text-left transition-all duration-300 sm:min-w-0 sm:shrink ${
                 isCurrent
                   ? "border-coral-glow -translate-y-0.5 bg-[#182650]/95"
                   : isCompleted

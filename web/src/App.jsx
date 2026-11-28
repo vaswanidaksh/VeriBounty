@@ -166,7 +166,7 @@ export default function App() {
     <div className="min-h-screen text-[#F8F6F0]">
       {/* Toast Notification Bar */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-md rounded-2xl border border-[#FF6B5B]/45 bg-[#0A1128] p-4 shadow-2xl">
+        <div className="fixed bottom-4 left-4 right-4 z-50 max-w-md rounded-2xl border border-[#FF6B5B]/45 bg-[#0A1128] p-4 shadow-2xl sm:bottom-5 sm:left-auto sm:right-5">
           <div className="flex items-start gap-3">
             {toast.type === "error" ? (
               <AlertCircle className="h-5 w-5 shrink-0 text-[#FF6B5B]" />
