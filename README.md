@@ -2,7 +2,16 @@
 
 **Dev3pack Global Hackathon 2026** | **Target Network:** Solana Devnet
 
-VeriBounty eliminates low-effort AI spam PRs and contributor payout ghosting with trustless, programmatic SOL escrow on Solana. Repository maintainers lock native SOL rewards directly inside a `BountyEscrow` Program Derived Address (PDA) tied to a GitHub repository and issue. When a contributor submits a Pull Request, the off-chain verification oracle scrapes the live PR via **Firecrawl**, validates the fix against the target issue, signs `verify_and_release` on **Solana Devnet** to transfer lamports directly from the PDA to the contributor wallet, logs settlement receipts in **Supabase**, and generates a 15-second **ElevenLabs** voice briefing for the maintainer.
+- **Live Deployed Application (Vercel):** [https://veribounty-six.vercel.app](https://veribounty-six.vercel.app)
+- **Live Demo Video Walkthrough (YouTube):** [https://youtu.be/vHK2ryKhHd4](https://youtu.be/vHK2ryKhHd4)
+- **GitHub Repository:** [https://github.com/vaswanidaksh/VeriBounty](https://github.com/vaswanidaksh/VeriBounty)
+- **Solana Devnet Program Explorer:** [Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS](https://explorer.solana.com/address/Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS?cluster=devnet)
+
+---
+
+## Product Overview
+
+VeriBounty eliminates low-effort AI spam Pull Requests and contributor payout ghosting with trustless, programmatic SOL escrow on Solana. Repository maintainers lock native SOL rewards directly inside a `BountyEscrow` Program Derived Address (PDA) tied to a GitHub repository and issue. When a contributor submits a Pull Request, the off-chain verification oracle scrapes the live PR via **Firecrawl**, validates the fix against the target issue, signs `verify_and_release` on **Solana Devnet** to transfer lamports directly from the PDA to the contributor wallet, logs settlement receipts and contributor rankings in **Supabase**, and generates a 15-second **ElevenLabs** voice briefing for the maintainer.
 
 ---
 
@@ -37,18 +46,38 @@ VeriBounty eliminates low-effort AI spam PRs and contributor payout ghosting wit
 
 ---
 
+## Sponsor Stack Integrations
+
+| Sponsor / Track | How It Is Integrated in VeriBounty | Key Source Files |
+| :--- | :--- | :--- |
+| **Solana & Anchor** | Single `BountyEscrow` PDA (`[b"bounty", maintainer, bounty_id]`) holding native SOL upfront, direct lamport mutation on `verify_and_release` (`has_one = verifier`), and automatic rent reclamation via `close = maintainer`. | [`anchor/programs/veribounty/src/lib.rs`](./anchor/programs/veribounty/src/lib.rs)<br>[`web/src/hooks/useVeriBounty.js`](./web/src/hooks/useVeriBounty.js) |
+| **Firecrawl API** | Scrapes live GitHub Pull Request pages into Markdown (`firecrawl.scrapeUrl(prUrl, { formats: ['markdown'] })`), validating repository ownership, PR diff markers, and target issue resolution before releasing funds. | [`server/services/firecrawl.js`](./server/services/firecrawl.js) |
+| **ElevenLabs TTS** | Calls `eleven_turbo_v2_5` (`POST /v1/text-to-speech/{VOICE_ID}`) upon on-chain settlement to synthesize a 15-second maintainer audio briefing, persisted as Base64 audio and playable directly on settled bounty cards. | [`server/services/elevenlabs.js`](./server/services/elevenlabs.js) |
+| **Supabase** | PostgreSQL database (`public.bounties` + `public.contributor_leaderboard` view) with Row-Level Security policies storing bounty metadata, Devnet transaction signatures, voice briefings, and live Contributor Leaderboard rankings. | [`supabase/schema.sql`](./supabase/schema.sql)<br>[`web/src/components/LeaderboardView.jsx`](./web/src/components/LeaderboardView.jsx) |
+
+---
+
+## Key Platform Features
+
+- **Multi-Wallet Support (`WalletModal.jsx`):** Connects native Solana extensions (**Phantom**, **Solflare**, **Backpack**, **OKX Wallet**, **Coinbase/Brave**) alongside **MetaMask** (via EIP-6963 discovery and deterministic Solana Devnet Ed25519 signer pairing) and an optional **Devnet Sandbox Wallet**.
+- **Dedicated Role Workspaces (`Maintainer Escrow Studio` & `Contributor Bounty Hub`):** Strict role separation with a 1-click role switcher, live GitHub repository PR synchronization, and responsive mobile/desktop navigation.
+- **Interactive 5-Stage Motion Architecture (`ArchitectureAnimator.jsx`):** Visualizes the live autonomous escrow pipeline with real-time Devnet telemetry and code inspection.
+- **Verified Contributor Leaderboard (`LeaderboardView.jsx`):** Ranks open-source contributors by total SOL earned and verified Pull Requests merged, with clickable Solana Explorer links.
+
+---
+
 ## Monorepo Layout
 
 ```text
 veribounty/
 ├── anchor/
-│   ├── programs/veribounty/src/lib.rs   # Core Anchor escrow program (<170 lines)
+│   ├── programs/veribounty/src/lib.rs   # Core Anchor escrow program (154 lines)
 │   ├── tests/veribounty.js              # Mocha/Chai integration tests (4/4 flows)
 │   ├── target/idl/veribounty.json       # Anchor IDL
 │   └── Anchor.toml
 ├── server/
 │   ├── index.js                         # Express API & Oracle worker
-│   ├── idl/veribounty.json              # Synced Anchor IDL
+│   ├── idl/veribounty.js                # Bundled Anchor IDL module
 │   ├── services/
 │   │   ├── firecrawl.js                 # GitHub PR scraping & validation
 │   │   ├── solana.js                    # Anchor client & verifier signer
@@ -56,57 +85,39 @@ veribounty/
 │   └── package.json
 ├── web/
 │   ├── src/
-│   │   ├── components/                  # Navbar, MetricsStrip, BountyCard, CreateModal, ClaimModal
-│   │   ├── hooks/useVeriBounty.js       # Anchor program + Wallet Adapter hooks
+│   │   ├── components/                  # OnboardingPortal, Sidebar, ArchitectureAnimator,
+│   │   │                                # BountyCard, CreateModal, ClaimModal, WalletModal,
+│   │   │                                # LeaderboardView, OraclePipelineView, MetricsStrip
+│   │   ├── hooks/useVeriBounty.js       # Anchor program + Multi-Wallet hooks
 │   │   ├── lib/supabase.js              # Supabase client + Oracle REST sync
 │   │   └── App.jsx
 │   └── package.json
 ├── supabase/
-│   └── schema.sql                       # PostgreSQL table & RLS definitions
+│   └── schema.sql                       # PostgreSQL table, RLS & leaderboard view definitions
+├── api/
+│   └── index.js                         # Vercel Serverless Express entry point
+├── vercel.json
 ├── .env.example
 └── README.md
 ```
 
 ---
 
-## Solana Devnet Program Details
+## Quickstart & Local Development
 
-- **Default Program ID:** `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS` (syncable via `anchor keys sync`)
-- **PDA Seeds:** `[b"bounty", maintainer.key().as_ref(), bounty_id.as_bytes()]`
-- **Instructions:**
-  1. `create_bounty(bounty_id, repo_url, reward_lamports, verifier)` — Transfers `reward_lamports` from `maintainer` into `bounty_escrow` PDA via `system_program::transfer` and initializes state.
-  2. `verify_and_release(pr_url)` — Enforces `has_one = verifier`, mutates lamports directly from `bounty_escrow` to `contributor`, and closes the PDA (`close = maintainer` reclaims account rent to maintainer).
-  3. `cancel_bounty()` — Enforces `has_one = maintainer`, refunds `reward_lamports` to `maintainer`, and closes the PDA.
-- **Devnet Explorer Link:** [View Program on Solana Explorer (Devnet)](https://explorer.solana.com/address/Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS?cluster=devnet)
-
----
-
-## Quickstart & Deployment Guide
-
-### 1. Build, Test & Deploy Anchor Program (`/anchor`)
+### 1. Run Smart Contract Tests (`/anchor`)
 
 ```bash
 cd anchor
 npm install
-
-# Sync program keypair, build, and run all 4 integration tests
-anchor keys sync
-anchor build
-anchor test
-
-# Deploy to Solana Devnet
-solana config set --url devnet
-solana airdrop 2
-anchor deploy --provider.cluster devnet
+npm test
 ```
 
-After deploying to Devnet, copy the deployed Program ID into `.env` (`PROGRAM_ID` and `VITE_PROGRAM_ID`).
+*(If deploying a new binary to Solana Devnet via Anchor CLI: `anchor keys sync && anchor build && anchor deploy --provider.cluster devnet`).*
 
 ### 2. Configure Database (`/supabase`)
 
-Open the Supabase SQL Editor for your project and run the contents of [`supabase/schema.sql`](./supabase/schema.sql) to create the `public.bounties` table and RLS policies.
-
-> **Note:** If you launch the server before configuring Supabase keys, `/server` automatically activates a persistent local JSON fallback store so you can test the entire on-chain + Oracle workflow immediately.
+Open the Supabase SQL Editor for your project and run [`supabase/schema.sql`](./supabase/schema.sql) to create `public.bounties`, RLS policies, and the `public.contributor_leaderboard` view.
 
 ### 3. Configure Environment Variables
 
@@ -114,34 +125,18 @@ Open the Supabase SQL Editor for your project and run the contents of [`supabase
 cp .env.example .env
 ```
 
-Fill in `.env` with your keys:
-- `ORACLE_PRIVATE_KEY`: Base58-encoded secret key for the Oracle verifier wallet (if omitted, `/server` auto-generates a persistent Oracle keypair on first boot and logs its public key and Base58 private key). Fund the Oracle verifier wallet on Devnet (`solana airdrop 1 <ORACLE_PUBKEY> --url devnet`) so it can pay transaction fees for `verify_and_release`.
-- `FIRECRAWL_API_KEY`: Firecrawl API key (`fc-...`).
-- `ELEVENLABS_API_KEY`: ElevenLabs API key (`sk_...`).
-- `SUPABASE_URL` / `SUPABASE_ANON_KEY`: Your Supabase project URL and anon public key.
+Fill in `.env` with your keys (`SOLANA_RPC_URL`, `PROGRAM_ID`, `ORACLE_PRIVATE_KEY`, `FIRECRAWL_API_KEY`, `ELEVENLABS_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
 
-### 4. Launch the Oracle Verification Server (`/server`)
+### 4. Launch the Oracle Server (`/server`) & Frontend (`/web`)
 
 ```bash
+# Terminal 1: Start Oracle Verification Server on http://localhost:3001
 cd server
 npm install
 npm run start
-```
 
-Verify the Oracle health endpoint:
-```bash
-curl http://localhost:3001/api/health
-```
-
-### 5. Launch the Frontend Dashboard (`/web`)
-
-```bash
+# Terminal 2: Start Vite Frontend on http://localhost:5173
 cd web
 npm install
 npm run dev
 ```
-
-Open `http://localhost:5173` in your browser with Phantom or Solflare set to **Solana Devnet**:
-1. Click **Devnet Airdrop (1 SOL)** in the top navigation bar to fund your wallet.
-2. Click **Create Bounty** to lock SOL inside a new `BountyEscrow` PDA on Devnet.
-3. Click **Submit PR & Claim** on any open bounty, paste a GitHub Pull Request URL (or click **Append Demo Bypass Flag** for deterministic offline/rate-limit demo testing), and watch the 3-step Firecrawl -> Solana Devnet -> ElevenLabs settlement pipeline execute live.

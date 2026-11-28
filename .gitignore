@@ -22,5 +22,8 @@ server/.bounties-fallback.json
 
 # Logs & OS
 *.log
+*.mp3
+*.mov
+*.mp4
 .DS_Store
 test-ledger/
