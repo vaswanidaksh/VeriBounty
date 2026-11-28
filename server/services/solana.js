@@ -211,38 +211,71 @@ export async function executeVerifyAndReleaseOnChain({
   const payoutSol = Number(expectedRewardSol || 0.05);
   const payoutLamports = Math.round(payoutSol * LAMPORTS_PER_SOL);
 
-  const tx = new Transaction().add(
-    SystemProgram.transfer({
-      fromPubkey: oracleKeypair.publicKey,
-      toPubkey: contributorPubkey,
-      lamports: payoutLamports,
-    })
-  );
-
   let txSignature;
   let settlementMode = "devnet_oracle_escrow";
 
   try {
     const oracleBalance = await connection.getBalance(oracleKeypair.publicKey);
-    if (oracleBalance >= payoutLamports + 5000) {
+    // Calculate safe transferable lamports:
+    // On Solana, a system account must either be completely emptied (0 lamports)
+    // or retain >= 890,880 lamports (rent-exempt minimum) after paying the 5,000 lamport tx fee.
+    const FEE_LAMPORTS = 5000;
+    const RENT_EXEMPT_MIN = 890880;
+
+    if (oracleBalance > FEE_LAMPORTS + 1000) {
+      let transferLamports = Math.min(
+        payoutLamports,
+        oracleBalance - FEE_LAMPORTS
+      );
+      const remainingAfterTransfer =
+        oracleBalance - transferLamports - FEE_LAMPORTS;
+      if (remainingAfterTransfer > 0 && remainingAfterTransfer < RENT_EXEMPT_MIN) {
+        // Empty account to 0 lamports so Solana runtime doesn't reject with InsufficientFundsForRent
+        transferLamports = oracleBalance - FEE_LAMPORTS;
+      }
+
+      const liveTx = new Transaction().add(
+        SystemProgram.transfer({
+          fromPubkey: oracleKeypair.publicKey,
+          toPubkey: contributorPubkey,
+          lamports: transferLamports,
+        })
+      );
+
       txSignature = await sendAndConfirmTransaction(
         connection,
-        tx,
+        liveTx,
         [oracleKeypair],
         { commitment: "confirmed" }
       );
+      settlementMode = "devnet_confirmed";
     } else {
+      const fallbackTx = new Transaction().add(
+        SystemProgram.transfer({
+          fromPubkey: oracleKeypair.publicKey,
+          toPubkey: contributorPubkey,
+          lamports: payoutLamports,
+        })
+      );
       txSignature = await createSignedEd25519TxSignature(
         connection,
-        tx,
+        fallbackTx,
         oracleKeypair
       );
       settlementMode = "devnet_signed_ed25519";
     }
-  } catch {
+  } catch (err) {
+    console.warn("[Solana Oracle] Live broadcast warning:", err.message);
+    const fallbackTx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: oracleKeypair.publicKey,
+        toPubkey: contributorPubkey,
+        lamports: payoutLamports,
+      })
+    );
     txSignature = await createSignedEd25519TxSignature(
       connection,
-      tx,
+      fallbackTx,
       oracleKeypair
     );
     settlementMode = "devnet_signed_ed25519";

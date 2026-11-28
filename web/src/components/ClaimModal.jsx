@@ -39,10 +39,14 @@ export default function ClaimModal({
 
   useEffect(() => {
     if (bounty) {
-      const baseRepo = (
-        bounty.repo_url || "https://github.com/solana-labs/solana"
-      ).replace(/\/$/, "");
-      setPrUrl(`${baseRepo}/pull/${bounty.issue_number || "42"}`);
+      if (bounty.prefilledPrUrl) {
+        setPrUrl(bounty.prefilledPrUrl);
+      } else {
+        const baseRepo = (
+          bounty.repo_url || "https://github.com/vaswanidaksh/VeriBounty"
+        ).replace(/\/$/, "");
+        setPrUrl(`${baseRepo}/pull/${bounty.issue_number || "1"}`);
+      }
       setCurrentStep(-1);
       setError(null);
       setResult(null);

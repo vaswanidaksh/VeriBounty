@@ -8,7 +8,9 @@ export default function CreateModal({
   oracleHealth,
   connectedWallet,
 }) {
-  const [repoUrl, setRepoUrl] = useState("https://github.com/solana-labs/solana");
+  const [repoUrl, setRepoUrl] = useState(
+    "https://github.com/vaswanidaksh/VeriBounty"
+  );
   const [issueNumber, setIssueNumber] = useState("42");
   const [title, setTitle] = useState(
     "Fix memory leak in RPC WebSocket subscription handler"
