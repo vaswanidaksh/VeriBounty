@@ -1,17 +1,14 @@
 import React, { useState } from "react";
 import {
-  ShieldCheck,
-  Wallet,
-  Zap,
-  Lock,
-  GitPullRequest,
-  ArrowRight,
-  CheckCircle2,
+  ArrowUpRight,
   Coins,
   Loader2,
   Copy,
   Check,
-  Sparkles,
+  MapPin,
+  Wallet,
+  LogOut,
+  Zap,
 } from "lucide-react";
 import ArchitectureAnimator from "./ArchitectureAnimator";
 
@@ -20,19 +17,24 @@ export default function OnboardingPortal({
   phantomConnected,
   connectingPhantom,
   onConnectPhantom,
+  onDisconnectWallet,
   onUseInstantWallet,
   walletBalanceSol,
   onRequestAirdrop,
   onSelectRole,
   programId,
   oracleHealth,
+  bounties = [],
 }) {
   const [airdropping, setAirdropping] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [focusedRole, setFocusedRole] = useState("CONTRIBUTOR");
 
-  const isPhantomInstalled =
-    typeof window !== "undefined" &&
-    Boolean(window.phantom?.solana?.isPhantom || window.solana?.isPhantom);
+  const openCount = bounties.filter((b) => b.status === "OPEN").length;
+  const settledCount = bounties.filter((b) => b.status === "SETTLED").length;
+  const totalEscrowedSol = bounties
+    .filter((b) => b.status === "OPEN")
+    .reduce((sum, b) => sum + Number(b.reward_sol || 0), 0);
 
   const handleAirdrop = async () => {
     if (airdropping) return;
@@ -52,326 +54,331 @@ export default function OnboardingPortal({
   };
 
   return (
-    <div className="min-h-screen px-4 py-8 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-6xl space-y-8">
-        {/* Top Minimal Brand Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F8F6F0]/10 pb-5">
+    <div className="min-h-screen text-[#F6EFE4]">
+      <section className="bg-fluted-hero relative flex min-h-screen flex-col justify-between overflow-hidden px-6 py-6 sm:px-10 sm:py-8 lg:px-14">
+        {/* TOP BAR: Logo + Wordmark Left | Floating Pill Nav Center | Circular/Pill Controls Right */}
+        <header className="relative z-20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF6B5B] to-[#FF8E72] shadow-lg shadow-[#FF6B5B]/25">
-              <ShieldCheck className="h-5 w-5 text-[#0A1128]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-extrabold tracking-tight text-[#F8F6F0]">
-                  VeriBounty
-                </span>
-                <span className="rounded-full border border-[#FF6B5B]/40 bg-[#FF6B5B]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FF9E8E]">
-                  Solana Devnet
-                </span>
-              </div>
-              <p className="text-xs text-[#B8B2A6]">
-                Autonomous Open-Source &amp; Security Bug Escrow Protocol
-              </p>
-            </div>
+            <img
+              src="/logo.jpg"
+              alt="VeriBounty Logo"
+              className="h-10 w-10 rounded-xl border border-white/20 object-cover shadow-lg shadow-black/40"
+            />
+            <span className="text-lg font-semibold tracking-tight text-[#F6EFE4]">
+              VeriBounty
+            </span>
           </div>
 
-          {connectedWallet && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleAirdrop}
-                disabled={airdropping}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F8F6F0]/15 bg-[#111B3A] px-3.5 py-2 font-mono text-xs font-medium text-[#F8F6F0] transition hover:border-[#FF6B5B]/50 disabled:opacity-50"
-              >
-                {airdropping ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF6B5B]" />
-                ) : (
-                  <Coins className="h-3.5 w-3.5 text-[#FF6B5B]" />
-                )}
-                <span>Airdrop +1.00 SOL</span>
-              </button>
+          <nav className="hidden items-center gap-1 rounded-full border border-white/15 bg-[#15203B]/55 p-1.5 backdrop-blur-2xl md:flex">
+            <button
+              type="button"
+              onClick={() => onSelectRole("CONTRIBUTOR")}
+              className="inline-flex items-center gap-2 rounded-full bg-white/12 px-4 py-1.5 text-xs font-medium text-[#F6EFE4] transition hover:bg-white/20"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F25F3A]" />
+              <span>Bounties</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectRole("MAINTAINER")}
+              className="rounded-full px-4 py-1.5 text-xs font-medium text-[#F6EFE4]/75 transition hover:bg-white/10 hover:text-[#F6EFE4]"
+            >
+              Escrow Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectRole("CONTRIBUTOR")}
+              className="rounded-full px-4 py-1.5 text-xs font-medium text-[#F6EFE4]/75 transition hover:bg-white/10 hover:text-[#F6EFE4]"
+            >
+              Architecture
+            </button>
+            <a
+              href={`https://explorer.solana.com/address/${programId}?cluster=devnet`}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full px-4 py-1.5 text-xs font-medium text-[#F6EFE4]/75 transition hover:bg-white/10 hover:text-[#F6EFE4]"
+            >
+              Solana Devnet
+            </a>
+          </nav>
 
-              <div className="inline-flex items-center gap-2 rounded-xl border border-[#FF6B5B]/40 bg-[#111B3A]/90 px-3.5 py-2 font-mono text-xs text-[#F8F6F0]">
-                <span className="h-2 w-2 rounded-full bg-[#FF6B5B]" />
-                <span>
-                  {phantomConnected ? "Phantom:" : "Devnet:"}{" "}
-                  {connectedWallet.slice(0, 4)}...{connectedWallet.slice(-4)}
-                </span>
-                <span className="rounded bg-[#FF6B5B]/20 px-1.5 py-0.5 text-[11px] font-semibold text-[#FF9E8E]">
-                  {walletBalanceSol !== null
-                    ? `${walletBalanceSol.toFixed(2)} SOL`
-                    : "2.00 SOL"}
-                </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAirdrop}
+              disabled={airdropping}
+              title="Request +1.00 Devnet SOL Airdrop"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F6EFE4] px-3.5 text-xs font-semibold text-[#0D1528] shadow-lg transition hover:bg-white disabled:opacity-50"
+            >
+              {airdropping ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F25F3A]" />
+              ) : (
+                <Coins className="h-3.5 w-3.5 text-[#F25F3A]" />
+              )}
+              <span className="hidden sm:inline">+1 SOL</span>
+            </button>
+
+            {connectedWallet ? (
+              <>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="text-[#B8B2A6] hover:text-[#F8F6F0]"
-                  title="Copy wallet address"
+                  title="Click to copy wallet address"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#15203B]/65 px-4 font-mono text-xs text-[#F6EFE4] backdrop-blur-xl transition hover:border-white/30"
                 >
+                  <Wallet className="h-3.5 w-3.5 text-[#F25F3A]" />
+                  <span>
+                    {phantomConnected ? "Phantom: " : ""}
+                    {connectedWallet.slice(0, 4)}...{connectedWallet.slice(-4)}{" "}
+                    (
+                    {walletBalanceSol !== null
+                      ? `${walletBalanceSol.toFixed(1)} SOL`
+                      : "2.0 SOL"}
+                    )
+                  </span>
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-[#FF6B5B]" />
+                    <Check className="h-3 w-3 text-[#F25F3A]" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5" />
+                    <Copy className="h-3 w-3 text-[#F6EFE4]/60 hover:text-[#F6EFE4]" />
                   )}
                 </button>
-              </div>
-            </div>
-          )}
-        </header>
 
-        {/* Hero Section */}
-        <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#F8F6F0]/15 bg-[#111B3A]/80 px-3.5 py-1.5 font-mono text-xs text-[#DFDAD0]">
-              <Sparkles className="h-3.5 w-3.5 text-[#FF6B5B]" />
-              <span>Solana Anchor • Firecrawl • ElevenLabs • Supabase</span>
-            </div>
+                <button
+                  type="button"
+                  onClick={onDisconnectWallet}
+                  title="Disconnect Wallet"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#15203B]/65 px-3.5 font-mono text-xs text-[#F6EFE4]/80 backdrop-blur-xl transition hover:border-[#F25F3A]/60 hover:bg-[#F25F3A]/15 hover:text-[#F6EFE4]"
+                >
+                  <LogOut className="h-3.5 w-3.5 text-[#F25F3A]" />
+                  <span className="hidden sm:inline">Disconnect</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onConnectPhantom}
+                  disabled={connectingPhantom}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F25F3A] px-4 font-mono text-xs font-semibold text-[#F6EFE4] shadow-lg transition hover:bg-[#FF714D] disabled:opacity-50"
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span>Connect Phantom</span>
+                </button>
 
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#F8F6F0] sm:text-5xl">
-              Zero Spam PRs.{" "}
-              <span className="text-gradient-coral-cream">
-                Instant Trustless Bounty Payouts.
-              </span>
-            </h1>
-
-            <p className="max-w-xl text-sm leading-relaxed text-[#DFDAD0] sm:text-base">
-              Maintainers lock native SOL inside a program-owned{" "}
-              <code className="rounded bg-[#111B3A] px-1.5 py-0.5 font-mono text-xs text-[#FF9E8E]">
-                BountyEscrow
-              </code>{" "}
-              PDA. When a contributor submits a GitHub Pull Request, our
-              Firecrawl Oracle verifies the fix, releases SOL on-chain in
-              milliseconds, and delivers an ElevenLabs voice briefing.
-            </p>
-          </div>
-
-          {/* Step 1 Card: Wallet Detection & Connection */}
-          <div className="rounded-2xl border border-[#F8F6F0]/15 bg-navy-card p-6 shadow-2xl lg:col-span-5">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-[#FF6B5B]/20 px-2.5 py-1 font-mono text-[11px] font-bold text-[#FF9E8E]">
-                STEP 1 OF 2 // WALLET GATE
-              </span>
-              <span className="font-mono text-xs text-[#B8B2A6]">
-                {isPhantomInstalled
-                  ? "Phantom Detected ✓"
-                  : "Browser Sandbox Ready"}
-              </span>
-            </div>
-
-            <h2 className="mt-3 text-lg font-bold text-[#F8F6F0]">
-              {connectedWallet
-                ? "Solana Devnet Wallet Connected"
-                : "Connect Your Solana Devnet Wallet"}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#DFDAD0]">
-              {connectedWallet
-                ? "Your wallet is active on Solana Devnet. Choose your workspace role below to enter the platform."
-                : "Connect your Phantom extension on Solana Devnet or activate the built-in Devnet sandbox wallet to begin."}
-            </p>
-
-            <div className="mt-5 space-y-2.5">
-              <button
-                type="button"
-                onClick={onConnectPhantom}
-                disabled={connectingPhantom}
-                className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-xs font-bold transition ${
-                  phantomConnected
-                    ? "border border-[#FF6B5B]/50 bg-[#FF6B5B]/15 text-[#F8F6F0]"
-                    : "bg-gradient-to-r from-[#FF6B5B] to-[#FF8E72] text-[#0A1128] shadow-lg shadow-[#FF6B5B]/20 hover:opacity-95"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  {connectingPhantom ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Wallet className="h-4 w-4" />
-                  )}
-                  <span>
-                    {phantomConnected
-                      ? `Phantom Connected (${connectedWallet.slice(0, 6)}...${connectedWallet.slice(-4)})`
-                      : "Connect Phantom Wallet (Devnet)"}
-                  </span>
-                </span>
-                {phantomConnected ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#FF6B5B]" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" />
-                )}
-              </button>
-
-              {!phantomConnected && (
                 <button
                   type="button"
                   onClick={onUseInstantWallet}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 font-mono text-xs font-semibold transition ${
-                    connectedWallet
-                      ? "border-[#F8F6F0]/30 bg-[#1A2752]/70 text-[#F8F6F0]"
-                      : "border-[#F8F6F0]/15 bg-[#0A1128] text-[#DFDAD0] hover:border-[#F8F6F0]/35"
-                  }`}
+                  title="Use Instant Devnet Sandbox Wallet"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#15203B]/65 px-3.5 font-mono text-xs text-[#F6EFE4]/85 backdrop-blur-xl transition hover:border-white/30"
                 >
-                  <span className="flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-[#FF6B5B]" />
-                    <span>
-                      {connectedWallet
-                        ? `Using Instant Devnet Wallet (${connectedWallet.slice(0, 6)}...${connectedWallet.slice(-4)})`
-                        : "Use Instant Devnet Sandbox Wallet"}
-                    </span>
-                  </span>
-                  {connectedWallet && (
-                    <CheckCircle2 className="h-4 w-4 text-[#FF6B5B]" />
-                  )}
+                  <Zap className="h-3.5 w-3.5 text-[#F25F3A]" />
+                  <span className="hidden sm:inline">Sandbox Wallet</span>
                 </button>
-              )}
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* MIDDLE ROW: Architecture Animator on Left (8 cols) + Floating Role Card on Right (4 cols) */}
+        <div className="relative z-10 my-auto grid grid-cols-1 items-center gap-6 py-6 lg:grid-cols-12">
+          {/* Left: Compact Live Autonomous Escrow Pipeline Card */}
+          <div className="lg:col-span-8">
+            <ArchitectureAnimator
+              programId={programId}
+              oracleHealth={oracleHealth}
+              compact
+            />
+          </div>
+
+          {/* Right: Floating Frosted Glass Workspace Selector Card */}
+          <div className="flex justify-end lg:col-span-4">
+            <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#1B2540]/55 p-5 shadow-2xl backdrop-blur-2xl">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#F6EFE4]/50" />
+
+              <div className="flex items-center justify-between text-xs text-[#F6EFE4]/80">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#F6EFE4]/70" />
+                  <span>Solana Devnet • Zero-Fee PDA Escrow</span>
+                </span>
+                {connectedWallet ? (
+                  <button
+                    type="button"
+                    onClick={onDisconnectWallet}
+                    className="font-mono text-[11px] text-[#FF8E72] hover:underline"
+                  >
+                    Disconnect
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onConnectPhantom}
+                    className="font-mono text-[11px] text-[#FF8E72] hover:underline"
+                  >
+                    Connect Phantom
+                  </button>
+                )}
+              </div>
+
+              {/* Inner Card 1: Contributor Bounty Hub */}
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusedRole("CONTRIBUTOR");
+                  onSelectRole("CONTRIBUTOR");
+                }}
+                onMouseEnter={() => setFocusedRole("CONTRIBUTOR")}
+                className={`mt-3.5 block w-full rounded-2xl border p-4 text-left transition-all ${
+                  focusedRole === "CONTRIBUTOR"
+                    ? "border-white/25 bg-white/[0.11] shadow-lg"
+                    : "border-white/10 bg-white/[0.06] hover:bg-white/[0.1]"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#F6EFE4]">
+                    Contributor Hub
+                  </span>
+                  <span className="text-[11px] text-[#F6EFE4]/70">
+                    Firecrawl Verified
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-end justify-between">
+                  <div>
+                    <span className="block text-[10px] text-[#F6EFE4]/60">
+                      Open Escrows
+                    </span>
+                    <span className="text-xl font-semibold tracking-tight text-[#F6EFE4]">
+                      {openCount} Bounties
+                    </span>
+                  </div>
+
+                  <span className="rounded-full bg-[#0D1528]/55 px-2.5 py-1 font-mono text-[10px] text-[#F6EFE4]/85">
+                    Instant SOL
+                  </span>
+
+                  <div className="text-right">
+                    <span className="block text-[10px] text-[#F6EFE4]/60">
+                      Available Pool
+                    </span>
+                    <span className="text-xl font-semibold tracking-tight text-[#F6EFE4]">
+                      {totalEscrowedSol.toFixed(2)} SOL
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {/* Inner Card 2: Maintainer Escrow Studio */}
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusedRole("MAINTAINER");
+                  onSelectRole("MAINTAINER");
+                }}
+                onMouseEnter={() => setFocusedRole("MAINTAINER")}
+                className={`mt-3 block w-full rounded-2xl border p-4 text-left transition-all ${
+                  focusedRole === "MAINTAINER"
+                    ? "border-white/25 bg-white/[0.11] shadow-lg"
+                    : "border-white/10 bg-white/[0.06] hover:bg-white/[0.1]"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#F6EFE4]">
+                    Maintainer Studio
+                  </span>
+                  <span className="text-[11px] text-[#F6EFE4]/70">
+                    ElevenLabs Audio
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-end justify-between">
+                  <div>
+                    <span className="block text-[10px] text-[#F6EFE4]/60">
+                      Action
+                    </span>
+                    <span className="text-xl font-semibold tracking-tight text-[#F6EFE4]">
+                      Lock PDA
+                    </span>
+                  </div>
+
+                  <span className="rounded-full bg-[#0D1528]/55 px-2.5 py-1 font-mono text-[10px] text-[#F6EFE4]/85">
+                    0% Fee
+                  </span>
+
+                  <div className="text-right">
+                    <span className="block text-[10px] text-[#F6EFE4]/60">
+                      Settled PRs
+                    </span>
+                    <span className="text-xl font-semibold tracking-tight text-[#F6EFE4]">
+                      {settledCount} Fixed
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {/* Bottom Coral Pill Tag inside Floating Card */}
+              <div className="mt-4 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => onSelectRole(focusedRole)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F25F3A] px-4 py-1.5 text-xs font-semibold text-[#F6EFE4] shadow-md transition hover:bg-[#FF714D]"
+                >
+                  <span>
+                    {focusedRole === "CONTRIBUTOR"
+                      ? "Claim PR Bounties"
+                      : "Deploy New Escrow"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onUseInstantWallet}
+                  className="font-mono text-[11px] text-[#F6EFE4]/70 hover:text-[#F6EFE4]"
+                >
+                  {phantomConnected
+                    ? "Phantom Active ✓"
+                    : "Sandbox Wallet Ready ✓"}
+                </button>
+              </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* Step 2: Strict Role Selection Cards (Maintainer Studio vs Contributor Hub) */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF9E8E]">
-                STEP 2 OF 2 // ROLE SEPARATION
-              </span>
-              <h2 className="mt-0.5 text-xl font-bold text-[#F8F6F0]">
-                Select Your Dedicated Role Workspace
-              </h2>
-            </div>
-            <p className="text-xs text-[#B8B2A6]">
-              Each role loads its own dedicated sidebar, permissions, and
-              on-chain actions.
+        {/* BOTTOM ANCHOR ROW: Editorial Cream Headline Left | Coral Pill & Secondary Link Right */}
+        <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="max-w-2xl">
+            <h1 className="text-4xl font-normal leading-[1.05] tracking-tight text-[#F6EFE4] sm:text-5xl lg:text-6xl">
+              Bounties that settle
+              <br />
+              in a heartbeat.
+            </h1>
+            <p className="mt-4 max-w-md text-xs leading-relaxed text-[#F6EFE4]/75 sm:text-sm">
+              Programmatic SOL escrow by the repository, verified live by
+              Firecrawl. No spam PRs, no payout ghosting, just verified code
+              settled straight to your wallet.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {/* Role Card 1: Maintainer Studio (Warm Cream Card for High Editorial Contrast) */}
-            <div className="group relative flex flex-col justify-between rounded-2xl border border-[#F8F6F0]/25 bg-cream-card p-6 text-[#0A1128] shadow-2xl transition-all duration-300 hover:-translate-y-1">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A1128] px-3 py-1 font-mono text-[11px] font-semibold text-[#F8F6F0]">
-                    <Lock className="h-3 w-3 text-[#FF6B5B]" />
-                    ROLE 01 // REPOSITORY MAINTAINER
-                  </span>
-                  <span className="font-mono text-xs font-bold text-[#F05342]">
-                    ESCROW STUDIO
-                  </span>
-                </div>
+          <div className="flex flex-wrap items-center gap-6 pb-1">
+            <button
+              type="button"
+              onClick={() => onSelectRole("CONTRIBUTOR")}
+              className="inline-flex items-center gap-2 rounded-full bg-[#F25F3A] px-6 py-3.5 text-sm font-semibold text-[#F6EFE4] shadow-xl shadow-[#F25F3A]/25 transition hover:bg-[#FF714D]"
+            >
+              <span>Explore bounties</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
 
-                <h3 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0A1128]">
-                  Maintainer Escrow Studio
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#1A2752]">
-                  Built for open-source maintainers and solo founders. Lock
-                  native SOL into deterministic{" "}
-                  <code className="rounded bg-[#0A1128]/10 px-1.5 py-0.5 font-mono font-semibold">
-                    BountyEscrow
-                  </code>{" "}
-                  PDAs, listen to 15-second ElevenLabs audio briefings on settled
-                  fixes, and cancel or refund unclaimed escrows.
-                </p>
-
-                <ul className="mt-4 space-y-2 text-xs font-medium text-[#111B3A]">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F05342]" />
-                    <span>
-                      Deploy &amp; fund on-chain{" "}
-                      <code className="font-mono">create_bounty</code> PDAs
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F05342]" />
-                    <span>
-                      Play ElevenLabs TTS executive voice briefings
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F05342]" />
-                    <span>
-                      Reclaim SOL &amp; PDA rent via{" "}
-                      <code className="font-mono">cancel_bounty</code>
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onSelectRole("MAINTAINER")}
-                disabled={!connectedWallet}
-                className="mt-6 flex w-full items-center justify-between rounded-xl bg-[#0A1128] px-5 py-3.5 text-xs font-bold text-[#F8F6F0] transition hover:bg-[#16224A] disabled:opacity-40"
-              >
-                <span>Enter Maintainer Escrow Studio</span>
-                <ArrowRight className="h-4 w-4 text-[#FF6B5B]" />
-              </button>
-            </div>
-
-            {/* Role Card 2: Contributor Hub (Deep Navy + Coral Glow Card) */}
-            <div className="group relative flex flex-col justify-between rounded-2xl border border-coral-glow bg-navy-card p-6 text-[#F8F6F0] shadow-2xl transition-all duration-300 hover:-translate-y-1">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B5B]/40 bg-[#FF6B5B]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#FF9E8E]">
-                    <GitPullRequest className="h-3 w-3 text-[#FF6B5B]" />
-                    ROLE 02 // OPEN-SOURCE CONTRIBUTOR
-                  </span>
-                  <span className="font-mono text-xs font-bold text-[#FF9E8E]">
-                    BOUNTY HUB
-                  </span>
-                </div>
-
-                <h3 className="mt-4 text-2xl font-extrabold tracking-tight text-[#F8F6F0]">
-                  Contributor Bounty Hub
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#DFDAD0]">
-                  Built for builders and security researchers. Browse verified
-                  SOL escrows, submit your GitHub Pull Request URL for automated
-                  Firecrawl verification, receive instant zero-fee payouts, and
-                  climb the on-chain leaderboard.
-                </p>
-
-                <ul className="mt-4 space-y-2 text-xs font-medium text-[#EFECE4]">
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF6B5B]" />
-                    <span>
-                      Explore active SOL bounties with verifiable PDA locks
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF6B5B]" />
-                    <span>
-                      Trigger autonomous Firecrawl PR scraping &amp;{" "}
-                      <code className="font-mono text-[#FF9E8E]">
-                        verify_and_release
-                      </code>
-                    </span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF6B5B]" />
-                    <span>
-                      Track verified PRs &amp; SOL earnings on the Leaderboard
-                    </span>
-                  </li>
-                </ul>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onSelectRole("CONTRIBUTOR")}
-                disabled={!connectedWallet}
-                className="mt-6 flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[#FF6B5B] to-[#FF8E72] px-5 py-3.5 text-xs font-bold text-[#0A1128] shadow-lg shadow-[#FF6B5B]/25 transition hover:opacity-95 disabled:opacity-40"
-              >
-                <span>Enter Contributor Bounty Hub</span>
-                <ArrowRight className="h-4 w-4 text-[#0A1128]" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onSelectRole("MAINTAINER")}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#F6EFE4]/90 transition hover:text-white"
+            >
+              <span>Open Maintainer Studio</span>
+              <ArrowUpRight className="h-4 w-4 opacity-75" />
+            </button>
           </div>
-        </section>
-
-        {/* Live Interactive Motion Architecture Diagram */}
-        <ArchitectureAnimator
-          programId={programId}
-          oracleHealth={oracleHealth}
-        />
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

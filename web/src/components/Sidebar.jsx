@@ -101,9 +101,11 @@ export default function Sidebar({
             onClick={onReturnToPortal}
             className="flex items-center gap-3 text-left group"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF6B5B] to-[#FF8E72] shadow-md shadow-[#FF6B5B]/20">
-              <ShieldCheck className="h-5 w-5 text-[#0A1128]" />
-            </div>
+            <img
+              src="/logo.jpg"
+              alt="VeriBounty Logo"
+              className="h-9 w-9 rounded-xl border border-[#F8F6F0]/20 object-cover shadow-md shadow-[#FF6B5B]/20"
+            />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-extrabold tracking-tight text-[#F8F6F0] group-hover:text-[#FF9E8E]">
@@ -278,7 +280,7 @@ export default function Sidebar({
         </button>
 
         <div className="flex items-center gap-2">
-          {!phantomConnected ? (
+          {!connectedWallet ? (
             <button
               type="button"
               onClick={onConnectPhantom}
@@ -292,9 +294,9 @@ export default function Sidebar({
             <button
               type="button"
               onClick={onDisconnectPhantom}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#F8F6F0]/15 bg-[#0A1128] px-3 py-2 font-mono text-xs text-[#B8B2A6] hover:text-[#F8F6F0]"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#F8F6F0]/15 bg-[#0A1128] px-3 py-2 font-mono text-xs text-[#B8B2A6] hover:border-[#FF6B5B]/40 hover:text-[#F8F6F0]"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5 text-[#FF6B5B]" />
               <span>Disconnect</span>
             </button>
           )}

@@ -71,7 +71,11 @@ const PIPELINE_NODES = [
   },
 ];
 
-export default function ArchitectureAnimator({ programId, oracleHealth }) {
+export default function ArchitectureAnimator({
+  programId,
+  oracleHealth,
+  compact = false,
+}) {
   const [activeStep, setActiveStep] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
 
@@ -86,46 +90,52 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
   const currentNode = PIPELINE_NODES[activeStep];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#F8F6F0]/15 bg-navy-card p-6 shadow-2xl">
+    <div
+      className={`relative overflow-hidden rounded-2xl border border-white/15 bg-[#121C36]/75 shadow-2xl backdrop-blur-2xl ${
+        compact ? "p-4 sm:p-5" : "p-6"
+      }`}
+    >
       {/* Subtle Top Coral/Cream Glow */}
       <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#FF6B5B]/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-[#F8F6F0]/5 blur-3xl" />
 
       {/* Header Row */}
-      <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-[#F8F6F0]/10 pb-4">
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[#FF9E8E]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#FF9E8E]">
             <Sparkles className="h-3 w-3 text-[#FF6B5B]" />
             <span>LIVE AUTONOMOUS ESCROW PIPELINE</span>
           </div>
-          <h3 className="mt-2 text-lg font-bold tracking-tight text-[#F8F6F0]">
+          <h3
+            className={`mt-1.5 font-bold tracking-tight text-[#F8F6F0] ${
+              compact ? "text-sm sm:text-base" : "text-lg"
+            }`}
+          >
             End-to-End Trustless Settlement Motion Architecture
           </h3>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAutoPlay((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F8F6F0]/15 bg-[#0A1128]/80 px-3 py-1.5 font-mono text-xs text-[#F8F6F0] transition hover:border-[#FF6B5B]/50"
-          >
-            {autoPlay ? (
-              <>
-                <Pause className="h-3.5 w-3.5 text-[#FF6B5B]" />
-                <span>Pause Flow</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5 text-[#FF6B5B]" />
-                <span>Auto-Animate</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setAutoPlay((p) => !p)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0A1128]/80 px-3 py-1.5 font-mono text-[11px] text-[#F8F6F0] transition hover:border-[#FF6B5B]/50"
+        >
+          {autoPlay ? (
+            <>
+              <Pause className="h-3 w-3 text-[#FF6B5B]" />
+              <span>Pause Flow</span>
+            </>
+          ) : (
+            <>
+              <Play className="h-3 w-3 text-[#FF6B5B]" />
+              <span>Auto-Animate</span>
+            </>
+          )}
+        </button>
       </div>
 
       {/* Interactive 5-Node Motion Pipeline */}
-      <div className="relative mt-6 grid grid-cols-1 gap-3 md:grid-cols-5">
+      <div className="relative mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-5">
         {PIPELINE_NODES.map((node, index) => {
           const Icon = node.icon;
           const isCurrent = index === activeStep;
@@ -139,22 +149,21 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
                 setActiveStep(index);
                 setAutoPlay(false);
               }}
-              className={`group relative flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-300 ${
+              className={`group relative flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-300 ${
                 isCurrent
-                  ? "border-coral-glow -translate-y-1 bg-[#16224A]/95"
+                  ? "border-coral-glow -translate-y-0.5 bg-[#182650]/95"
                   : isCompleted
-                  ? "border-[#F8F6F0]/20 bg-[#111B3A]/70 hover:border-[#F8F6F0]/35"
-                  : "border-[#F8F6F0]/10 bg-[#0A1128]/60 hover:border-[#F8F6F0]/25"
+                  ? "border-white/20 bg-[#111B3A]/70 hover:border-white/35"
+                  : "border-white/10 bg-[#0A1128]/60 hover:border-white/25"
               }`}
             >
-              {/* Animated Progress Connector Bar */}
               {index < PIPELINE_NODES.length - 1 && (
-                <div className="pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden -translate-y-1/2 md:block">
+                <div className="pointer-events-none absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 sm:block">
                   <ArrowRight
-                    className={`h-4 w-4 transition-colors duration-300 ${
+                    className={`h-3.5 w-3.5 transition-colors duration-300 ${
                       isCurrent || isCompleted
                         ? "text-[#FF6B5B]"
-                        : "text-[#F8F6F0]/20"
+                        : "text-white/20"
                     }`}
                   />
                 </div>
@@ -163,25 +172,25 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
               <div>
                 <div className="flex items-center justify-between">
                   <div
-                    className={`flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br ${
                       isCurrent
                         ? node.accent
                         : "from-[#1A2752] to-[#111B3A]"
                     } transition-all duration-300`}
                   >
                     <Icon
-                      className={`h-4 w-4 ${
+                      className={`h-3.5 w-3.5 ${
                         isCurrent ? "text-[#0A1128]" : "text-[#F8F6F0]/80"
                       }`}
                     />
                   </div>
 
                   <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                       isCurrent
                         ? "bg-[#FF6B5B]/20 text-[#FF9E8E]"
                         : isCompleted
-                        ? "bg-[#F8F6F0]/10 text-[#F8F6F0]/80"
+                        ? "bg-white/10 text-[#F8F6F0]/80"
                         : "bg-[#0A1128] text-[#B8B2A6]"
                     }`}
                   >
@@ -189,18 +198,17 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
                   </span>
                 </div>
 
-                <div className="mt-3">
-                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#FF9E8E]">
+                <div className="mt-2.5">
+                  <span className="block font-mono text-[9px] uppercase tracking-wider text-[#FF9E8E]">
                     {node.sponsor}
                   </span>
-                  <h4 className="mt-0.5 text-xs font-bold leading-snug text-[#F8F6F0]">
+                  <h4 className="mt-0.5 text-[11px] font-bold leading-snug text-[#F8F6F0]">
                     {node.title}
                   </h4>
                 </div>
               </div>
 
-              {/* Active Pulse Bar */}
-              <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[#0A1128]">
+              <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[#0A1128]">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     isCurrent
@@ -216,32 +224,32 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
         })}
       </div>
 
-      {/* Active Node Live Inspector Box (Cream + Navy Contrast Detail Panel) */}
-      <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#F8F6F0]/15 bg-[#060B19]/90 p-5 lg:grid-cols-3">
+      {/* Active Node Live Inspector Box */}
+      <div className="mt-3.5 grid grid-cols-1 gap-3 rounded-xl border border-white/12 bg-[#070C1C]/90 p-3.5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-[#FF6B5B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0A1128]">
+            <span className="rounded bg-[#FF6B5B] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#0A1128]">
               {currentNode.tag}
             </span>
-            <span className="font-mono text-xs font-semibold text-[#F8F6F0]">
+            <span className="font-mono text-[11px] font-semibold text-[#F8F6F0]">
               {currentNode.title}
             </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#DFDAD0]">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-[#DFDAD0]">
             {currentNode.detail}
           </p>
-          <div className="mt-3 overflow-x-auto rounded-lg border border-[#F8F6F0]/10 bg-[#0A1128] px-3.5 py-2 font-mono text-[11px] text-[#FF9E8E]">
+          <div className="mt-2.5 overflow-x-auto rounded-lg border border-white/10 bg-[#0A1128] px-3 py-1.5 font-mono text-[10px] text-[#FF9E8E]">
             <code>{currentNode.code}</code>
           </div>
         </div>
 
         {/* Live Telemetry Column */}
-        <div className="flex flex-col justify-between rounded-lg border border-[#F8F6F0]/10 bg-[#0A1128]/90 p-3.5 font-mono text-xs">
-          <div className="space-y-2">
+        <div className="flex flex-col justify-between rounded-lg border border-white/10 bg-[#0A1128]/90 p-3 font-mono text-[11px]">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[#B8B2A6]">Cluster:</span>
               <span className="inline-flex items-center gap-1.5 text-[#F8F6F0]">
-                <span className="h-2 w-2 rounded-full bg-[#FF6B5B] animate-ping" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B5B]" />
                 Solana Devnet
               </span>
             </div>
@@ -256,7 +264,7 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
                 <span>
                   {programId?.slice(0, 6)}...{programId?.slice(-4)}
                 </span>
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLink className="h-2.5 w-2.5" />
               </a>
             </div>
             <div className="flex items-center justify-between">
@@ -269,8 +277,8 @@ export default function ArchitectureAnimator({ programId, oracleHealth }) {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center gap-1.5 border-t border-[#F8F6F0]/10 pt-2.5 text-[11px] text-[#DFDAD0]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#FF6B5B]" />
+          <div className="mt-2 flex items-center gap-1.5 border-t border-white/10 pt-2 text-[10px] text-[#DFDAD0]">
+            <CheckCircle2 className="h-3 w-3 text-[#FF6B5B]" />
             <span>Zero-Custody PDA Lamport Mutation</span>
           </div>
         </div>

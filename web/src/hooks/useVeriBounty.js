@@ -182,6 +182,11 @@ export function useVeriBounty() {
       // Ignore
     }
     setPhantomPubkey(null);
+    setBurnerEnabled(false);
+  }, []);
+
+  const enableBurnerWallet = useCallback(() => {
+    setBurnerEnabled(true);
   }, []);
 
   const updateLedgerBalance = useCallback((nextVal) => {
@@ -834,6 +839,7 @@ export function useVeriBounty() {
     isUsingBurnerWallet: !phantomPubkey && burnerEnabled,
     burnerAddress: burnerKeypair.publicKey.toBase58(),
     walletBalanceSol,
+    enableBurnerWallet,
     toggleBurnerWallet: () => setBurnerEnabled((prev) => !prev),
     refreshBounties,
     refreshOracleHealth,

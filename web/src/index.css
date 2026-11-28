@@ -3,46 +3,74 @@
 @tailwind utilities;
 
 body {
-  background-color: #0a1128;
+  background-color: #0d1528;
   background-image:
-    radial-gradient(at 12% 10%, rgba(255, 107, 91, 0.14) 0px, transparent 48%),
-    radial-gradient(at 88% 15%, rgba(248, 246, 240, 0.06) 0px, transparent 50%),
-    radial-gradient(at 50% 90%, rgba(26, 39, 82, 0.55) 0px, transparent 60%);
+    radial-gradient(circle at 52% 68%, rgba(242, 95, 58, 0.42) 0%, rgba(242, 95, 58, 0.12) 32%, transparent 62%),
+    radial-gradient(circle at 0% 50%, rgba(246, 239, 228, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 85% 20%, rgba(28, 43, 82, 0.7) 0%, transparent 55%),
+    linear-gradient(180deg, #0d1528 0%, #121c36 52%, #0a1122 100%);
   background-attachment: fixed;
-  color: #f8f6f0;
+  color: #f6efe4;
   font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
 }
 
-/* Custom Navy / Cream / Coral Gradient Utilities */
+/* Fluted / Ribbed Vertical Glass Hero Backdrop matching the Tidewell reference */
+.bg-fluted-hero {
+  background-color: #0f182e;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      transparent 1px,
+      transparent 14px,
+      rgba(0, 0, 0, 0.22) 14px,
+      rgba(0, 0, 0, 0.22) 16px
+    ),
+    radial-gradient(
+      circle at 53% 64%,
+      rgba(242, 95, 58, 0.78) 0%,
+      rgba(235, 110, 72, 0.34) 26%,
+      rgba(20, 31, 58, 0) 60%
+    ),
+    radial-gradient(
+      ellipse at 2% 55%,
+      rgba(246, 239, 228, 0.32) 0%,
+      transparent 32%
+    ),
+    linear-gradient(135deg, #152240 0%, #0f182e 50%, #161f36 100%);
+}
+
+/* Custom Navy / Cream / Coral Utilities */
 .bg-coral-gradient {
-  background: linear-gradient(135deg, #ff6b5b 0%, #ff8e72 55%, #f8f6f0 135%);
+  background: linear-gradient(135deg, #f25f3a 0%, #ff7a59 100%);
 }
 
 .bg-navy-card {
   background: linear-gradient(
     165deg,
-    rgba(17, 27, 58, 0.88) 0%,
-    rgba(10, 17, 40, 0.94) 100%
+    rgba(22, 33, 64, 0.78) 0%,
+    rgba(13, 21, 40, 0.88) 100%
   );
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(20px);
 }
 
 .bg-cream-card {
-  background: linear-gradient(165deg, #f8f6f0 0%, #efece4 100%);
-  color: #0a1128;
+  background: linear-gradient(165deg, #f6efe4 0%, #ebe3d5 100%);
+  color: #0d1528;
 }
 
 .border-navy-subtle {
-  border-color: rgba(248, 246, 240, 0.12);
+  border-color: rgba(246, 239, 228, 0.12);
 }
 
 .border-coral-glow {
-  border-color: rgba(255, 107, 91, 0.45);
-  box-shadow: 0 0 28px -8px rgba(255, 107, 91, 0.35);
+  border-color: rgba(242, 95, 58, 0.45);
+  box-shadow: 0 0 28px -8px rgba(242, 95, 58, 0.35);
 }
 
 .text-gradient-coral-cream {
-  background: linear-gradient(120deg, #f8f6f0 10%, #ff8e72 55%, #ff6b5b 95%);
+  background: linear-gradient(120deg, #f6efe4 10%, #ff8e72 55%, #f25f3a 95%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }

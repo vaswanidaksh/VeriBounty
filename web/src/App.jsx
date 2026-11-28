@@ -32,6 +32,7 @@ export default function App() {
     connectingPhantom,
     connectPhantomWallet,
     disconnectPhantomWallet,
+    enableBurnerWallet,
     walletBalanceSol,
     refreshBounties,
     requestDevnetAirdrop,
@@ -196,17 +197,26 @@ export default function App() {
           phantomConnected={phantomConnected}
           connectingPhantom={connectingPhantom}
           onConnectPhantom={handleConnectPhantom}
-          onUseInstantWallet={() =>
+          onDisconnectWallet={() => {
+            disconnectPhantomWallet();
             showToast({
               type: "success",
-              message: "Instant Devnet Sandbox Wallet active! Select your role below.",
-            })
-          }
+              message: "Wallet disconnected. Connect Phantom or activate Sandbox Wallet anytime.",
+            });
+          }}
+          onUseInstantWallet={() => {
+            enableBurnerWallet();
+            showToast({
+              type: "success",
+              message: "Instant Devnet Sandbox Wallet active! Select your role card.",
+            });
+          }}
           walletBalanceSol={walletBalanceSol}
           onRequestAirdrop={handleAirdrop}
           onSelectRole={handleEnterRole}
           programId={programId}
           oracleHealth={oracleHealth}
+          bounties={bounties}
         />
       ) : (
         <div className="flex min-h-screen flex-col lg:flex-row">
