@@ -10,11 +10,13 @@ import {
   Trash2,
   Loader2,
   Github,
+  Clock,
 } from "lucide-react";
 
 export default function BountyCard({
   bounty,
   connectedWallet,
+  activeRole,
   onOpenClaimModal,
   onCancelBounty,
 }) {
@@ -22,7 +24,7 @@ export default function BountyCard({
   const [playingAudio, setPlayingAudio] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  const isMaintainer =
+  const isMaintainerOwner =
     connectedWallet &&
     bounty.maintainer_wallet &&
     connectedWallet === bounty.maintainer_wallet;
@@ -48,7 +50,6 @@ export default function BountyCard({
       return;
     }
 
-    // Browser Web Speech fallback if ElevenLabs API key was omitted in local test
     if ("speechSynthesis" in window) {
       if (playingAudio) {
         window.speechSynthesis.cancel();
@@ -80,23 +81,23 @@ export default function BountyCard({
   const statusBadge = () => {
     if (bounty.status === "SETTLED") {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-400">
-          <CheckCircle2 className="h-3 w-3" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F8F6F0]/30 bg-[#F8F6F0] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0A1128]">
+          <CheckCircle2 className="h-3 w-3 text-[#F05342]" />
           SETTLED
         </span>
       );
     }
     if (bounty.status === "CANCELLED") {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-800/70 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F8F6F0]/15 bg-[#060B19] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#B8B2A6]">
           <XCircle className="h-3 w-3" />
           CANCELLED
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-300">
-        <Lock className="h-3 w-3" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B5B]/45 bg-[#FF6B5B]/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#FF9E8E]">
+        <Lock className="h-3 w-3 text-[#FF6B5B]" />
         OPEN ESCROW
       </span>
     );
@@ -106,7 +107,7 @@ export default function BountyCard({
     bounty.settle_tx_signature || bounty.create_tx_signature || "";
 
   return (
-    <article className="flex flex-col justify-between rounded-lg border border-[#27272A] bg-[#121215] p-5 transition hover:border-zinc-700">
+    <article className="group flex flex-col justify-between rounded-2xl border border-[#F8F6F0]/15 bg-navy-card p-6 shadow-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-[#FF6B5B]/45">
       <div>
         {/* Top Row: Repo Badge, Bounty ID, Status & Reward Pill */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,64 +116,64 @@ export default function BountyCard({
               href={bounty.repo_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded border border-[#27272A] bg-[#09090B] px-2 py-0.5 font-mono text-xs text-zinc-300 hover:border-zinc-600 hover:text-zinc-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F8F6F0]/15 bg-[#060B19] px-2.5 py-1 font-mono text-xs text-[#F8F6F0] transition hover:border-[#FF6B5B]/50"
             >
-              <Github className="h-3.5 w-3.5 text-zinc-400" />
+              <Github className="h-3.5 w-3.5 text-[#FF9E8E]" />
               <span>{repoShort || "github.com/repo"}</span>
-              <span className="text-zinc-500">#{bounty.issue_number}</span>
+              <span className="text-[#FF6B5B]">#{bounty.issue_number}</span>
             </a>
 
-            <span className="rounded border border-[#27272A] bg-zinc-900/80 px-2 py-0.5 font-mono text-[11px] text-zinc-400">
-              id: {bounty.bounty_id}
+            <span className="rounded-lg border border-[#F8F6F0]/10 bg-[#0A1128] px-2 py-1 font-mono text-[11px] text-[#B8B2A6]">
+              {bounty.bounty_id}
             </span>
 
             {statusBadge()}
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-400">
+          <div className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF6B5B] to-[#FF8E72] px-3 py-1 font-mono text-xs font-extrabold text-[#0A1128] shadow-md shadow-[#FF6B5B]/20">
             <span>{Number(bounty.reward_sol).toFixed(2)} SOL</span>
           </div>
         </div>
 
         {/* Title & Description */}
-        <h3 className="mt-3 text-base font-semibold text-zinc-100">
+        <h3 className="mt-3.5 text-base font-bold text-[#F8F6F0] group-hover:text-[#FF9E8E] transition-colors">
           {bounty.title}
         </h3>
         {bounty.description && (
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#DFDAD0]">
             {bounty.description}
           </p>
         )}
 
         {/* Metadata Grid: PDA, Maintainer, Tx Signature */}
-        <div className="mt-4 grid grid-cols-1 gap-2 rounded-md border border-[#27272A] bg-[#09090B] p-3 font-mono text-[11px] text-zinc-400 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#F8F6F0]/12 bg-[#060B19]/90 p-3.5 font-mono text-[11px] text-[#DFDAD0] sm:grid-cols-3">
           <div>
-            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+            <span className="block text-[10px] uppercase tracking-wider text-[#B8B2A6]">
               BountyEscrow PDA
             </span>
             <a
               href={`https://explorer.solana.com/address/${bounty.pda_address}?cluster=devnet`}
               target="_blank"
               rel="noreferrer"
-              className="mt-0.5 inline-flex items-center gap-1 text-zinc-300 hover:text-emerald-400"
+              className="mt-0.5 inline-flex items-center gap-1 text-[#F8F6F0] hover:text-[#FF9E8E]"
             >
               <span>
                 {bounty.pda_address?.slice(0, 6)}...
                 {bounty.pda_address?.slice(-6)}
               </span>
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3 text-[#FF6B5B]" />
             </a>
           </div>
 
           <div>
-            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+            <span className="block text-[10px] uppercase tracking-wider text-[#B8B2A6]">
               Maintainer
             </span>
-            <span className="mt-0.5 block text-zinc-300">
+            <span className="mt-0.5 block text-[#F8F6F0]">
               {bounty.maintainer_wallet?.slice(0, 6)}...
               {bounty.maintainer_wallet?.slice(-4)}
-              {isMaintainer && (
-                <span className="ml-1.5 rounded bg-zinc-800 px-1 py-0.5 text-[10px] text-emerald-400">
+              {isMaintainerOwner && (
+                <span className="ml-1.5 rounded bg-[#FF6B5B]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FF9E8E]">
                   YOU
                 </span>
               )}
@@ -180,7 +181,7 @@ export default function BountyCard({
           </div>
 
           <div>
-            <span className="block text-[10px] uppercase tracking-wider text-zinc-500">
+            <span className="block text-[10px] uppercase tracking-wider text-[#B8B2A6]">
               {bounty.settle_tx_signature ? "Settlement Tx" : "Escrow Lock Tx"}
             </span>
             {activeTxSig ? (
@@ -188,7 +189,7 @@ export default function BountyCard({
                 href={`https://explorer.solana.com/tx/${activeTxSig}?cluster=devnet`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-0.5 inline-flex items-center gap-1 text-emerald-400 hover:underline"
+                className="mt-0.5 inline-flex items-center gap-1 text-[#FF9E8E] hover:underline"
               >
                 <span>
                   {activeTxSig.slice(0, 8)}...{activeTxSig.slice(-6)}
@@ -196,21 +197,21 @@ export default function BountyCard({
                 <ExternalLink className="h-3 w-3" />
               </a>
             ) : (
-              <span className="mt-0.5 block text-zinc-500">—</span>
+              <span className="mt-0.5 block text-[#B8B2A6]">—</span>
             )}
           </div>
         </div>
 
         {/* Settled Proof Bar */}
         {bounty.status === "SETTLED" && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-zinc-300">
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FF6B5B]/30 bg-[#FF6B5B]/10 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#F8F6F0]">
               {bounty.winning_pr_url && (
                 <a
                   href={bounty.winning_pr_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#FF9E8E] hover:underline"
                 >
                   <GitPullRequest className="h-3.5 w-3.5" />
                   <span>Verified PR</span>
@@ -218,9 +219,9 @@ export default function BountyCard({
                 </a>
               )}
               {bounty.contributor_wallet && (
-                <span className="text-zinc-400">
+                <span className="text-[#DFDAD0]">
                   Paid to:{" "}
-                  <span className="text-zinc-200">
+                  <span className="font-semibold text-[#F8F6F0]">
                     {bounty.contributor_wallet.slice(0, 4)}...
                     {bounty.contributor_wallet.slice(-4)}
                   </span>
@@ -231,16 +232,16 @@ export default function BountyCard({
             <button
               type="button"
               onClick={handleToggleAudio}
-              className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#F8F6F0] px-3 py-1 font-mono text-[11px] font-bold text-[#0A1128] transition hover:bg-[#EFECE4]"
             >
               {playingAudio ? (
                 <>
-                  <VolumeX className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3.5 w-3.5 text-[#F05342]" />
                   <span>Stop Briefing</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="h-3.5 w-3.5" />
+                  <Volume2 className="h-3.5 w-3.5 text-[#F05342]" />
                   <span>Play ElevenLabs Briefing</span>
                 </>
               )}
@@ -249,32 +250,47 @@ export default function BountyCard({
         )}
       </div>
 
-      {/* Bottom Action Bar */}
+      {/* Bottom Action Bar — Strict Role Separation between Maintainer & Contributor */}
       {bounty.status === "OPEN" && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#27272A] pt-3.5">
-          <button
-            type="button"
-            onClick={() => onOpenClaimModal(bounty)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
-          >
-            <GitPullRequest className="h-3.5 w-3.5 stroke-[2.2]" />
-            <span>Submit PR &amp; Claim</span>
-          </button>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#F8F6F0]/10 pt-4">
+          {activeRole === "CONTRIBUTOR" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onOpenClaimModal(bounty)}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B5B] to-[#FF8E72] px-4 py-2 text-xs font-extrabold text-[#0A1128] shadow-md shadow-[#FF6B5B]/20 transition hover:opacity-95"
+              >
+                <GitPullRequest className="h-3.5 w-3.5 stroke-[2.4]" />
+                <span>Submit PR &amp; Claim Payout</span>
+              </button>
+              <span className="font-mono text-[11px] text-[#B8B2A6]">
+                Instant Firecrawl Verification
+              </span>
+            </>
+          ) : (
+            /* MAINTAINER ROLE VIEW: Strictly hides Contributor Claim button & shows Maintainer Management controls */
+            <>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#DFDAD0]">
+                <Clock className="h-3.5 w-3.5 text-[#FF9E8E]" />
+                <span>Awaiting Contributor PR Submission</span>
+              </span>
 
-          {isMaintainer && (
-            <button
-              type="button"
-              onClick={handleCancelClick}
-              disabled={cancelling}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#27272A] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-red-500/40 hover:text-red-400 disabled:opacity-50"
-            >
-              {cancelling ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Trash2 className="h-3.5 w-3.5" />
+              {isMaintainerOwner && (
+                <button
+                  type="button"
+                  onClick={handleCancelClick}
+                  disabled={cancelling}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#F8F6F0]/20 bg-[#060B19] px-3.5 py-1.5 text-xs font-semibold text-[#DFDAD0] transition hover:border-[#FF6B5B] hover:text-[#FF9E8E] disabled:opacity-50"
+                >
+                  {cancelling ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF6B5B]" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5 text-[#FF6B5B]" />
+                  )}
+                  <span>Cancel &amp; Refund SOL</span>
+                </button>
               )}
-              <span>Cancel &amp; Refund</span>
-            </button>
+            </>
           )}
         </div>
       )}

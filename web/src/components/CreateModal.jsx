@@ -21,7 +21,6 @@ export default function CreateModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Auto-slugify bountyId when issueNumber changes
   useEffect(() => {
     const cleanIssue = String(issueNumber || "1")
       .replace(/[^a-zA-Z0-9-_]/g, "")
@@ -54,46 +53,47 @@ export default function CreateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-lg border border-[#27272A] bg-[#121215] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060B19]/80 p-4 backdrop-blur-md">
+      <div className="w-full max-w-lg rounded-2xl border border-[#F8F6F0]/20 bg-[#0A1128] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#27272A] px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Lock className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">
+        <div className="flex items-center justify-between border-b border-[#F8F6F0]/12 px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FF6B5B]/20">
+              <Lock className="h-4 w-4 text-[#FF6B5B]" />
+            </div>
+            <h2 className="text-sm font-bold text-[#F8F6F0]">
               Lock New Bounty Escrow on Solana Devnet
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            className="rounded-lg p-1 text-[#B8B2A6] hover:bg-[#111B3A] hover:text-[#F8F6F0]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 p-5">
+        <form onSubmit={handleSubmit} className="space-y-4 p-6">
           {!connectedWallet && (
-            <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+            <div className="flex items-center gap-2 rounded-xl border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 px-3.5 py-2.5 text-xs text-[#FF9E8E]">
               <ShieldAlert className="h-4 w-4 shrink-0" />
               <span>
-                Connect your Phantom or Solflare wallet on Devnet before locking
-                SOL.
+                Connect your Solana Devnet wallet before locking SOL.
               </span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 font-mono text-xs text-red-300">
+            <div className="rounded-xl border border-[#FF6B5B]/50 bg-[#FF6B5B]/15 px-3.5 py-2.5 font-mono text-xs text-[#FF9E8E]">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-semibold text-[#F8F6F0]">
                 GitHub Repository URL
               </label>
               <input
@@ -103,12 +103,12 @@ export default function CreateModal({
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/owner/repo"
-                className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 font-mono text-xs text-[#F8F6F0] focus:border-[#FF6B5B] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-semibold text-[#F8F6F0]">
                 Issue #
               </label>
               <input
@@ -117,13 +117,13 @@ export default function CreateModal({
                 value={issueNumber}
                 onChange={(e) => setIssueNumber(e.target.value)}
                 placeholder="42"
-                className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 font-mono text-xs text-[#F8F6F0] focus:border-[#FF6B5B] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300">
+            <label className="block text-xs font-semibold text-[#F8F6F0]">
               Issue Title
             </label>
             <input
@@ -132,12 +132,12 @@ export default function CreateModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Fix authentication race condition in token refresh"
-              className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 text-xs text-[#F8F6F0] focus:border-[#FF6B5B] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300">
+            <label className="block text-xs font-semibold text-[#F8F6F0]">
               Verification Requirements / Description
             </label>
             <textarea
@@ -145,13 +145,13 @@ export default function CreateModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="PR must reference the issue number and pass CI checks."
-              className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 text-xs text-[#F8F6F0] focus:border-[#FF6B5B] focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-semibold text-[#F8F6F0]">
                 Unique Bounty ID (PDA Seed, max 32)
               </label>
               <input
@@ -160,12 +160,12 @@ export default function CreateModal({
                 maxLength={32}
                 value={bountyId}
                 onChange={(e) => setBountyId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 font-mono text-xs text-[#F8F6F0] focus:border-[#FF6B5B] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300">
+              <label className="block text-xs font-semibold text-[#F8F6F0]">
                 Escrow Reward (SOL)
               </label>
               <input
@@ -175,22 +175,22 @@ export default function CreateModal({
                 required
                 value={rewardSol}
                 onChange={(e) => setRewardSol(e.target.value)}
-                className="mt-1 w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 font-mono text-xs text-emerald-400 focus:border-emerald-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-3.5 py-2 font-mono text-xs font-bold text-[#FF9E8E] focus:border-[#FF6B5B] focus:outline-none"
               />
             </div>
           </div>
 
           {/* PDA Seed & Verifier Summary */}
-          <div className="rounded-md border border-[#27272A] bg-[#09090B] p-3 font-mono text-[11px] text-zinc-400">
+          <div className="rounded-xl border border-[#F8F6F0]/12 bg-[#060B19] p-3.5 font-mono text-[11px] text-[#DFDAD0]">
             <div className="flex items-center justify-between">
-              <span className="text-zinc-500">PDA Seeds:</span>
-              <span className="text-zinc-300">
+              <span className="text-[#B8B2A6]">PDA Seeds:</span>
+              <span className="text-[#F8F6F0]">
                 [&quot;bounty&quot;, maintainer, &quot;{bountyId}&quot;]
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between">
-              <span className="text-zinc-500">Authorized Verifier:</span>
-              <span className="text-emerald-400">
+              <span className="text-[#B8B2A6]">Authorized Verifier:</span>
+              <span className="text-[#FF9E8E]">
                 {oracleHealth?.oraclePublicKey
                   ? `${oracleHealth.oraclePublicKey.slice(0, 8)}...${oracleHealth.oraclePublicKey.slice(-6)}`
                   : "Oracle Signer"}
@@ -198,18 +198,18 @@ export default function CreateModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#27272A] pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#F8F6F0]/10 pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#27272A] bg-[#09090B] px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+              className="rounded-xl border border-[#F8F6F0]/15 bg-[#060B19] px-4 py-2.5 text-xs font-semibold text-[#DFDAD0] hover:bg-[#111B3A]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || !connectedWallet}
-              className="inline-flex items-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B5B] to-[#FF8E72] px-5 py-2.5 text-xs font-extrabold text-[#0A1128] shadow-lg shadow-[#FF6B5B]/25 transition hover:opacity-95 disabled:opacity-50"
             >
               {submitting ? (
                 <>
