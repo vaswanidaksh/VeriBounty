@@ -107,20 +107,22 @@ export default function OnboardingPortal({
 
             {/* Right Controls: Faucet + Wallet + Disconnect */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={handleAirdrop}
-                disabled={airdropping}
-                title="Request +1.00 Devnet SOL Airdrop"
-                className="inline-flex h-9 items-center gap-1 rounded-full bg-[#F6EFE4] px-3 text-xs font-semibold text-[#0D1528] shadow-lg transition hover:bg-white disabled:opacity-50 sm:h-10 sm:px-3.5"
-              >
-                {airdropping ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F25F3A]" />
-                ) : (
-                  <Coins className="h-3.5 w-3.5 text-[#F25F3A]" />
-                )}
-                <span>+1 SOL</span>
-              </button>
+              {connectedWallet && (
+                <button
+                  type="button"
+                  onClick={handleAirdrop}
+                  disabled={airdropping}
+                  title="Request +1.00 Devnet SOL Airdrop"
+                  className="inline-flex h-9 items-center gap-1 rounded-full bg-[#F6EFE4] px-3 text-xs font-semibold text-[#0D1528] shadow-lg transition hover:bg-white disabled:opacity-50 sm:h-10 sm:px-3.5"
+                >
+                  {airdropping ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F25F3A]" />
+                  ) : (
+                    <Coins className="h-3.5 w-3.5 text-[#F25F3A]" />
+                  )}
+                  <span>+1 SOL</span>
+                </button>
+              )}
 
               {connectedWallet ? (
                 <>
@@ -137,7 +139,7 @@ export default function OnboardingPortal({
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[#FF9E8E]">
                       {walletBalanceSol !== null
                         ? `${walletBalanceSol.toFixed(1)}◎`
-                        : "2.0◎"}
+                        : "0.0◎"}
                     </span>
                     {copied ? (
                       <Check className="h-3 w-3 shrink-0 text-[#F25F3A]" />
@@ -157,27 +159,15 @@ export default function OnboardingPortal({
                   </button>
                 </>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={onConnectPhantom}
-                    disabled={connectingPhantom}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F25F3A] px-3.5 font-mono text-xs font-semibold text-[#F6EFE4] shadow-lg transition hover:bg-[#FF714D] disabled:opacity-50 sm:h-10 sm:px-4"
-                  >
-                    <Wallet className="h-3.5 w-3.5" />
-                    <span>Phantom</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={onUseInstantWallet}
-                    title="Use Instant Devnet Sandbox Wallet"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#15203B]/65 px-3 font-mono text-xs text-[#F6EFE4]/85 backdrop-blur-xl transition hover:border-white/30 sm:h-10 sm:px-3.5"
-                  >
-                    <Zap className="h-3.5 w-3.5 text-[#F25F3A]" />
-                    <span>Sandbox</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={onConnectPhantom}
+                  disabled={connectingPhantom}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F25F3A] px-5 font-mono text-xs font-semibold text-[#F6EFE4] shadow-lg transition hover:bg-[#FF714D] disabled:opacity-50"
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span>Connect Wallet</span>
+                </button>
               )}
             </div>
           </div>
@@ -252,7 +242,7 @@ export default function OnboardingPortal({
                     onClick={onConnectPhantom}
                     className="font-mono text-[11px] text-[#FF8E72] hover:underline"
                   >
-                    Connect Phantom
+                    Connect Wallet
                   </button>
                 )}
               </div>
@@ -369,14 +359,12 @@ export default function OnboardingPortal({
 
                 <button
                   type="button"
-                  onClick={onUseInstantWallet}
+                  onClick={connectedWallet ? onDisconnectWallet : onConnectPhantom}
                   className="font-mono text-[11px] text-[#F6EFE4]/70 hover:text-[#F6EFE4]"
                 >
-                  {phantomConnected
-                    ? "Phantom Active ✓"
-                    : connectedWallet
-                    ? "Sandbox Ready ✓"
-                    : "Enable Sandbox →"}
+                  {connectedWallet
+                    ? "Wallet Active ✓"
+                    : "Select Wallet →"}
                 </button>
               </div>
             </div>

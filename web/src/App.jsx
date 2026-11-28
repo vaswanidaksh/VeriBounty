@@ -6,6 +6,7 @@ import MetricsStrip from "./components/MetricsStrip";
 import BountyCard from "./components/BountyCard";
 import CreateModal from "./components/CreateModal";
 import ClaimModal from "./components/ClaimModal";
+import WalletModal from "./components/WalletModal";
 import LeaderboardView from "./components/LeaderboardView";
 import OraclePipelineView from "./components/OraclePipelineView";
 import { useVeriBounty } from "./hooks/useVeriBounty";
@@ -28,9 +29,11 @@ export default function App() {
     oracleHealth,
     programId,
     connectedWallet,
+    activeWalletLabel,
+    detectedWallets,
     phantomConnected,
     connectingPhantom,
-    connectPhantomWallet,
+    connectWalletById,
     disconnectPhantomWallet,
     enableBurnerWallet,
     walletBalanceSol,
@@ -46,6 +49,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("WORKSPACE"); // "OVERVIEW" | "WORKSPACE" | "ORACLE" | "LEADERBOARD"
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [selectedBountyForClaim, setSelectedBountyForClaim] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -74,21 +78,18 @@ export default function App() {
     }
   };
 
-  const handleConnectPhantom = async () => {
-    try {
-      const addr = await connectPhantomWallet();
-      showToast({
-        type: "success",
-        message: `Connected Phantom Wallet (${addr.slice(0, 4)}...${addr.slice(
-          -4
-        )}) on Solana Devnet!`,
-      });
-    } catch (err) {
-      showToast({
-        type: "error",
-        message: err.message || "Could not connect to Phantom Wallet.",
-      });
-    }
+  const handleConnectPhantom = () => {
+    setIsWalletModalOpen(true);
+  };
+
+  const handleConnectWalletProvider = async (walletId) => {
+    const addr = await connectWalletById(walletId);
+    showToast({
+      type: "success",
+      message: `Connected wallet (${addr.slice(0, 4)}...${addr.slice(
+        -4
+      )}) on Solana Devnet!`,
+    });
   };
 
   const handleCreateBounty = async (formData) => {
@@ -457,6 +458,13 @@ export default function App() {
         onClose={() => setSelectedBountyForClaim(null)}
         onSubmitPrAndVerify={handleVerifyPr}
         connectedWallet={connectedWallet}
+      />
+      {/* Multi-Wallet Connection Modal (Phantom, MetaMask, Solflare, Backpack, OKX, Coinbase, Sandbox) */}
+      <WalletModal
+        isOpen={isWalletModalOpen}
+        onClose={() => setIsWalletModalOpen(false)}
+        detectedWallets={detectedWallets}
+        onConnectWalletProvider={handleConnectWalletProvider}
       />
     </div>
   );

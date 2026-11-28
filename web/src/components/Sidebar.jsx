@@ -229,7 +229,7 @@ export default function Sidebar({
                   className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FF6B5B] px-3 py-2.5 font-mono text-xs font-bold text-[#0A1128]"
                 >
                   <Wallet className="h-3.5 w-3.5" />
-                  <span>Connect Phantom</span>
+                  <span>Connect Wallet</span>
                 </button>
               ) : (
                 <button
@@ -453,7 +453,7 @@ export default function Sidebar({
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#FF6B5B]/40 bg-[#FF6B5B]/15 px-3 py-2 font-mono text-xs font-semibold text-[#FF9E8E] transition hover:bg-[#FF6B5B]/25"
               >
                 <Wallet className="h-3.5 w-3.5" />
-                <span>Connect Phantom</span>
+                <span>Connect Wallet</span>
               </button>
             ) : (
               <button

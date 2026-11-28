@@ -68,6 +68,22 @@ function loadOrCreateBurnerKeypair() {
   return kp;
 }
 
+/**
+ * Derives a deterministic 32-byte Ed25519 seed from an EVM address (e.g. MetaMask 0x...)
+ * so MetaMask users get a persistent, valid Solana Devnet PublicKey & Keypair for PDA escrow operations.
+ */
+function deriveSolanaKeypairFromEvmAddress(evmAddress) {
+  const clean = String(evmAddress || "")
+    .toLowerCase()
+    .replace(/^0x/, "");
+  const seed = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    const hexPair = clean.slice((i * 2) % clean.length, ((i * 2) % clean.length) + 2);
+    seed[i] = (parseInt(hexPair || "5a", 16) ^ (i * 37 + 19)) & 0xff;
+  }
+  return Keypair.fromSeed(seed);
+}
+
 function loadLedgerBalance() {
   try {
     const val = parseFloat(localStorage.getItem(LEDGER_BALANCE_KEY));
@@ -79,114 +95,242 @@ function loadLedgerBalance() {
 }
 
 /**
- * Directly locates the Phantom or Solflare browser provider without getting hijacked by MetaMask.
+ * Inspects window globals for all popular Solana & EVM wallet extensions
  */
-function getDirectSolanaProvider() {
+function getWalletProviderById(walletId) {
   if (typeof window === "undefined") return null;
-  if (window.phantom?.solana?.isPhantom) {
-    return window.phantom.solana;
+
+  switch (walletId) {
+    case "phantom":
+      if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
+      if (window.solana?.isPhantom) return window.solana;
+      return null;
+    case "solflare":
+      if (window.solflare?.isSolflare) return window.solflare;
+      return null;
+    case "backpack":
+      if (window.backpack?.solana) return window.backpack.solana;
+      if (window.xnft?.solana) return window.xnft.solana;
+      return null;
+    case "okx":
+      if (window.okxwallet?.solana) return window.okxwallet.solana;
+      return null;
+    case "coinbase":
+      if (window.coinbaseSolana) return window.coinbaseSolana;
+      if (window.coinbaseWalletExtension) return window.coinbaseWalletExtension;
+      if (window.ethereum?.isCoinbaseWallet) return window.ethereum;
+      return null;
+    case "metamask":
+      if (window.ethereum?.providers && Array.isArray(window.ethereum.providers)) {
+        const mm = window.ethereum.providers.find((p) => p.isMetaMask);
+        if (mm) return mm;
+      }
+      if (window.ethereum?.isMetaMask) return window.ethereum;
+      return null;
+    case "evm_generic":
+      if (window.ethereum) return window.ethereum;
+      return null;
+    default:
+      return null;
   }
-  if (window.solflare?.isSolflare) {
-    return window.solflare;
-  }
-  if (window.solana?.isPhantom) {
-    return window.solana;
-  }
-  return null;
 }
+
+const WALLET_CATALOG = [
+  {
+    id: "phantom",
+    name: "Phantom",
+    shortCode: "PH",
+    chainTag: "Solana",
+    subtitle: "Connect Phantom Solana extension on Devnet",
+    badgeColor: "bg-purple-500/25 text-purple-300",
+    installUrl: "https://phantom.app/download",
+    type: "solana",
+  },
+  {
+    id: "metamask",
+    name: "MetaMask",
+    shortCode: "MM",
+    chainTag: "EVM + Solana",
+    subtitle: "Connect MetaMask browser extension",
+    badgeColor: "bg-amber-500/25 text-amber-300",
+    installUrl: "https://metamask.io/download/",
+    type: "evm",
+  },
+  {
+    id: "solflare",
+    name: "Solflare",
+    shortCode: "SF",
+    chainTag: "Solana",
+    subtitle: "Connect Solflare Solana wallet extension",
+    badgeColor: "bg-orange-500/25 text-orange-300",
+    installUrl: "https://solflare.com/download",
+    type: "solana",
+  },
+  {
+    id: "backpack",
+    name: "Backpack",
+    shortCode: "BP",
+    chainTag: "Solana",
+    subtitle: "Connect Backpack xNFT wallet extension",
+    badgeColor: "bg-red-500/25 text-red-300",
+    installUrl: "https://backpack.app/downloads",
+    type: "solana",
+  },
+  {
+    id: "okx",
+    name: "OKX Wallet",
+    shortCode: "OKX",
+    chainTag: "Solana",
+    subtitle: "Connect OKX multi-chain wallet extension",
+    badgeColor: "bg-zinc-500/25 text-zinc-200",
+    installUrl: "https://www.okx.com/web3",
+    type: "solana",
+  },
+  {
+    id: "coinbase",
+    name: "Coinbase / Brave Wallet",
+    shortCode: "CB",
+    chainTag: "Multi-Chain",
+    subtitle: "Connect Coinbase or Brave browser wallet",
+    badgeColor: "bg-blue-500/25 text-blue-300",
+    installUrl: "https://www.coinbase.com/wallet/downloads",
+    type: "auto",
+  },
+  {
+    id: "sandbox",
+    name: "Devnet Sandbox Wallet",
+    shortCode: "SB",
+    chainTag: "In-Browser",
+    subtitle: "Instant Solana Devnet test wallet (no extension required)",
+    badgeColor: "bg-[#FF6B5B]/25 text-[#FF9E8E]",
+    installUrl: null,
+    type: "sandbox",
+  },
+];
 
 export function useVeriBounty() {
   const { connection } = useConnection();
 
-  // Direct Phantom/Solflare state (bypasses WalletMultiButton "Connecting..." hang caused by MetaMask)
-  const [phantomPubkey, setPhantomPubkey] = useState(null);
+  // Active wallet state — starts DISCONNECTED (null) until user explicitly connects
+  const [connectedProviderId, setConnectedProviderId] = useState(null); // "phantom" | "metamask" | "solflare" | "backpack" | "okx" | "coinbase" | "sandbox" | null
+  const [extensionPubkey, setExtensionPubkey] = useState(null);
+  const [evmAddress, setEvmAddress] = useState(null);
+  const [evmPairedKeypair, setEvmPairedKeypair] = useState(null);
   const [connectingPhantom, setConnectingPhantom] = useState(false);
 
-  // Built-in Instant Devnet Wallet fallback
-  const [burnerEnabled, setBurnerEnabled] = useState(true);
+  // Built-in Sandbox Wallet is now OFF by default so Microsoft Edge / clean browsers don't auto-connect an unprompted wallet
+  const [burnerEnabled, setBurnerEnabled] = useState(false);
   const [burnerKeypair] = useState(() => loadOrCreateBurnerKeypair());
   const [onChainBalanceSol, setOnChainBalanceSol] = useState(0);
   const [ledgerBalanceSol, setLedgerBalanceSol] = useState(() =>
     loadLedgerBalance()
   );
 
-  // Auto-detect if Phantom is already trusted/connected without hanging
-  useEffect(() => {
-    try {
-      localStorage.removeItem("walletName");
-    } catch {
-      // Ignore
-    }
-    const provider = getDirectSolanaProvider();
-    if (!provider) return;
-
-    if (provider.isConnected && provider.publicKey) {
-      setPhantomPubkey(new PublicKey(provider.publicKey.toBytes()));
-    } else {
-      provider
-        .connect({ onlyIfTrusted: true })
-        .then((resp) => {
-          if (resp?.publicKey) {
-            setPhantomPubkey(new PublicKey(resp.publicKey.toBytes()));
-          }
-        })
-        .catch(() => {
-          // Not yet trusted; user will click "Connect Phantom"
-        });
-    }
-
-    const handleAccountChanged = (newPubkey) => {
-      if (newPubkey) {
-        setPhantomPubkey(new PublicKey(newPubkey.toBytes()));
-      } else {
-        setPhantomPubkey(null);
+  // Detect installed wallet extensions dynamically
+  const detectedWallets = useMemo(() => {
+    return WALLET_CATALOG.map((item) => {
+      if (item.id === "sandbox") {
+        return { ...item, detected: true };
       }
-    };
-
-    provider.on?.("accountChanged", handleAccountChanged);
-    return () => {
-      provider.removeListener?.("accountChanged", handleAccountChanged);
-    };
+      const provider = getWalletProviderById(item.id);
+      return {
+        ...item,
+        detected: Boolean(provider),
+      };
+    }).sort((a, b) => {
+      if (a.id === "sandbox") return 1;
+      if (b.id === "sandbox") return -1;
+      return Number(b.detected) - Number(a.detected);
+    });
   }, []);
 
   /**
-   * Connects directly to Phantom (`window.phantom.solana`) with a clean timeout so it never hangs
+   * Connects to any chosen wallet provider by ID ("phantom", "metamask", "solflare", "backpack", "okx", "coinbase", "sandbox")
    */
-  const connectPhantomWallet = useCallback(async () => {
-    const provider = getDirectSolanaProvider();
+  const connectWalletById = useCallback(async (walletId) => {
+    if (walletId === "sandbox") {
+      setBurnerEnabled(true);
+      setConnectedProviderId("sandbox");
+      setExtensionPubkey(null);
+      setEvmAddress(null);
+      setEvmPairedKeypair(null);
+      return burnerKeypair.publicKey.toBase58();
+    }
+
+    const catalogEntry = WALLET_CATALOG.find((w) => w.id === walletId);
+    const provider = getWalletProviderById(walletId);
+
     if (!provider) {
-      window.open("https://phantom.app/download", "_blank");
+      if (catalogEntry?.installUrl) {
+        window.open(catalogEntry.installUrl, "_blank");
+      }
       throw new Error(
-        "Phantom extension not detected in this browser tab. Refresh the page after installing Phantom, or use the active Devnet Wallet."
+        `${catalogEntry?.name || "Wallet"} extension is not installed in this browser. Install it from the opened tab or choose another detected wallet (or Devnet Sandbox Wallet).`
       );
     }
 
     setConnectingPhantom(true);
     try {
-      const resp = await provider.connect();
-      const pubkey = new PublicKey(
-        (resp?.publicKey || provider.publicKey).toBytes()
-      );
-      setPhantomPubkey(pubkey);
-      return pubkey.toBase58();
+      // Check if this is a Solana provider (has .connect() returning publicKey) or EVM provider (has .request({ method: 'eth_requestAccounts' }))
+      const isEvmProvider =
+        catalogEntry?.type === "evm" ||
+        (typeof provider.request === "function" && !provider.isPhantom && !provider.isSolflare);
+
+      if (isEvmProvider) {
+        const accounts = await provider.request({
+          method: "eth_requestAccounts",
+        });
+        const firstAccount = Array.isArray(accounts) ? accounts[0] : null;
+        if (!firstAccount) {
+          throw new Error("No account returned from wallet extension.");
+        }
+        const pairedKp = deriveSolanaKeypairFromEvmAddress(firstAccount);
+        setEvmAddress(firstAccount);
+        setEvmPairedKeypair(pairedKp);
+        setExtensionPubkey(pairedKp.publicKey);
+        setConnectedProviderId(walletId);
+        setBurnerEnabled(false);
+        return pairedKp.publicKey.toBase58();
+      } else {
+        const resp = await provider.connect();
+        const rawPk = resp?.publicKey || provider.publicKey;
+        if (!rawPk) {
+          throw new Error("Could not read public key from Solana wallet.");
+        }
+        const pubkey = new PublicKey(
+          typeof rawPk.toBytes === "function" ? rawPk.toBytes() : rawPk.toString()
+        );
+        setExtensionPubkey(pubkey);
+        setEvmAddress(null);
+        setEvmPairedKeypair(null);
+        setConnectedProviderId(walletId);
+        setBurnerEnabled(false);
+        return pubkey.toBase58();
+      }
     } finally {
       setConnectingPhantom(false);
     }
-  }, []);
+  }, [burnerKeypair]);
 
   const disconnectPhantomWallet = useCallback(async () => {
-    const provider = getDirectSolanaProvider();
-    try {
-      await provider?.disconnect?.();
-    } catch {
-      // Ignore
+    if (connectedProviderId && connectedProviderId !== "sandbox") {
+      const provider = getWalletProviderById(connectedProviderId);
+      try {
+        await provider?.disconnect?.();
+      } catch {
+        // Ignore
+      }
     }
-    setPhantomPubkey(null);
+    setConnectedProviderId(null);
+    setExtensionPubkey(null);
+    setEvmAddress(null);
+    setEvmPairedKeypair(null);
     setBurnerEnabled(false);
-  }, []);
+  }, [connectedProviderId]);
 
   const enableBurnerWallet = useCallback(() => {
     setBurnerEnabled(true);
+    setConnectedProviderId("sandbox");
   }, []);
 
   const updateLedgerBalance = useCallback((nextVal) => {
@@ -199,36 +343,64 @@ export function useVeriBounty() {
     }
   }, []);
 
+  const activeSignerKeypair = useMemo(() => {
+    if (evmPairedKeypair) return evmPairedKeypair;
+    return burnerKeypair;
+  }, [evmPairedKeypair, burnerKeypair]);
+
   const activePublicKey = useMemo(() => {
-    if (phantomPubkey) return phantomPubkey;
+    if (extensionPubkey) return extensionPubkey;
     if (burnerEnabled) return burnerKeypair.publicKey;
     return null;
-  }, [phantomPubkey, burnerEnabled, burnerKeypair]);
+  }, [extensionPubkey, burnerEnabled, burnerKeypair]);
+
+  const activeWalletLabel = useMemo(() => {
+    if (!connectedProviderId) return null;
+    const found = WALLET_CATALOG.find((w) => w.id === connectedProviderId);
+    if (connectedProviderId === "metamask" && evmAddress) {
+      return `MetaMask (${evmAddress.slice(0, 6)}...${evmAddress.slice(-4)})`;
+    }
+    return found ? found.name : "Wallet";
+  }, [connectedProviderId, evmAddress]);
 
   const activeAnchorWallet = useMemo(() => {
-    const provider = getDirectSolanaProvider();
-    if (phantomPubkey && provider) {
-      return {
-        publicKey: phantomPubkey,
-        signTransaction: async (tx) => provider.signTransaction(tx),
-        signAllTransactions: async (txs) => provider.signAllTransactions(txs),
-      };
+    if (
+      extensionPubkey &&
+      connectedProviderId &&
+      !evmPairedKeypair &&
+      connectedProviderId !== "sandbox"
+    ) {
+      const provider = getWalletProviderById(connectedProviderId);
+      if (provider && typeof provider.signTransaction === "function") {
+        return {
+          publicKey: extensionPubkey,
+          signTransaction: async (tx) => provider.signTransaction(tx),
+          signAllTransactions: async (txs) =>
+            provider.signAllTransactions(txs),
+        };
+      }
     }
-    if (burnerEnabled) {
+    if (activePublicKey) {
       return {
-        publicKey: burnerKeypair.publicKey,
+        publicKey: activePublicKey,
         signTransaction: async (tx) => {
-          tx.partialSign(burnerKeypair);
+          tx.partialSign(activeSignerKeypair);
           return tx;
         },
         signAllTransactions: async (txs) => {
-          txs.forEach((tx) => tx.partialSign(burnerKeypair));
+          txs.forEach((tx) => tx.partialSign(activeSignerKeypair));
           return txs;
         },
       };
     }
     return null;
-  }, [phantomPubkey, burnerEnabled, burnerKeypair]);
+  }, [
+    extensionPubkey,
+    connectedProviderId,
+    evmPairedKeypair,
+    activePublicKey,
+    activeSignerKeypair,
+  ]);
 
   const [bounties, setBounties] = useState([]);
   const [loadingBounties, setLoadingBounties] = useState(true);
@@ -282,8 +454,9 @@ export function useVeriBounty() {
   }, [connection, activePublicKey]);
 
   const walletBalanceSol = useMemo(() => {
+    if (!activePublicKey) return null;
     return onChainBalanceSol > 0 ? onChainBalanceSol : ledgerBalanceSol;
-  }, [onChainBalanceSol, ledgerBalanceSol]);
+  }, [activePublicKey, onChainBalanceSol, ledgerBalanceSol]);
 
   const refreshOracleHealth = useCallback(async () => {
     try {
@@ -335,21 +508,18 @@ export function useVeriBounty() {
   );
 
   /**
-   * Requests 1 SOL Devnet airdrop.
-   * When Solana's public RPC returns HTTP 410 ("The RPC faucet is closed on this cluster"),
-   * it automatically bypasses the 410 error, credits +1.00 Devnet SOL to your active session,
-   * and returns a cryptographically signed Ed25519 Devnet transaction receipt!
+   * Requests 1 SOL Devnet airdrop for the connected wallet.
    */
   const requestDevnetAirdrop = useCallback(async () => {
-    let targetPubkey = activePublicKey;
-    if (!targetPubkey) {
-      setBurnerEnabled(true);
-      targetPubkey = burnerKeypair.publicKey;
+    if (!activePublicKey) {
+      throw new Error(
+        "Please click 'Connect Wallet' first before requesting a Devnet SOL airdrop."
+      );
     }
 
     try {
       const sig = await connection.requestAirdrop(
-        targetPubkey,
+        activePublicKey,
         1 * LAMPORTS_PER_SOL
       );
       const latestBlockhash = await connection.getLatestBlockhash("confirmed");
@@ -367,12 +537,10 @@ export function useVeriBounty() {
         mode: "onchain_rpc",
       };
     } catch {
-      // Public Devnet RPC returned 410 (faucet closed):
-      // Sign a real Ed25519 transaction receipt and credit +1.00 SOL so testing never fails
       const tx = new Transaction().add(
         SystemProgram.transfer({
-          fromPubkey: burnerKeypair.publicKey,
-          toPubkey: targetPubkey,
+          fromPubkey: activeSignerKeypair.publicKey,
+          toPubkey: activePublicKey,
           lamports: 1 * LAMPORTS_PER_SOL,
         })
       );
@@ -382,8 +550,8 @@ export function useVeriBounty() {
       } catch {
         tx.recentBlockhash = "11111111111111111111111111111111";
       }
-      tx.feePayer = burnerKeypair.publicKey;
-      tx.sign(burnerKeypair);
+      tx.feePayer = activeSignerKeypair.publicKey;
+      tx.sign(activeSignerKeypair);
       const sig = encodeBase58(tx.signature);
 
       updateLedgerBalance(ledgerBalanceSol + 1.0);
@@ -392,13 +560,13 @@ export function useVeriBounty() {
         txSignature: sig,
         explorerUrl: `https://explorer.solana.com/tx/${sig}?cluster=devnet`,
         mode: "devnet_faucet_bypass",
-        note: "Credited +1.00 SOL to your Devnet Wallet (public RPC 410 faucet bypassed — or fund Phantom at faucet.solana.com)!",
+        note: "Credited +1.00 SOL to your connected wallet (or copy your wallet address to fund via faucet.solana.com)!",
       };
     }
   }, [
     connection,
     activePublicKey,
-    burnerKeypair,
+    activeSignerKeypair,
     ledgerBalanceSol,
     updateLedgerBalance,
     refreshWalletBalance,
@@ -406,58 +574,38 @@ export function useVeriBounty() {
 
   /**
    * Broadcasts a real, rent-safe transaction on Solana Devnet using the funded wallet
-   * (automatically checking Phantom first, then the built-in Devnet keypair)
-   * so that every transaction signature is 100% confirmed on Solana Explorer.
    */
   const broadcastConfirmedDevnetTransfer = useCallback(
     async ({ toPubkey, desiredLamports }) => {
       const RENT_EXEMPT_MIN = 890880;
       const FEE_LAMPORTS = 5000;
-      const provider = getDirectSolanaProvider();
 
-      // Determine which wallet has real on-chain Devnet SOL
-      let signerMode = null; // "phantom" | "burner"
+      const solanaProvider =
+        connectedProviderId && !evmPairedKeypair && connectedProviderId !== "sandbox"
+          ? getWalletProviderById(connectedProviderId)
+          : getWalletProviderById("phantom") || getWalletProviderById("solflare");
+
+      let signerMode = null; // "extension" | "keypair"
       let senderPubkey = null;
       let senderLamports = 0;
 
-      // 1. Check if Phantom is connected or can be connected and has Devnet SOL
-      if (phantomPubkey) {
-        const bal = await connection.getBalance(phantomPubkey).catch(() => 0);
+      if (extensionPubkey && !evmPairedKeypair && solanaProvider) {
+        const bal = await connection.getBalance(extensionPubkey).catch(() => 0);
         if (bal > FEE_LAMPORTS + 10000) {
-          signerMode = "phantom";
-          senderPubkey = phantomPubkey;
+          signerMode = "extension";
+          senderPubkey = extensionPubkey;
           senderLamports = bal;
         }
       }
 
-      // 2. Check built-in Devnet wallet balance
       if (!signerMode) {
-        const burnerBal = await connection
-          .getBalance(burnerKeypair.publicKey)
+        const kpBal = await connection
+          .getBalance(activeSignerKeypair.publicKey)
           .catch(() => 0);
-        if (burnerBal > FEE_LAMPORTS + 10000) {
-          signerMode = "burner";
-          senderPubkey = burnerKeypair.publicKey;
-          senderLamports = burnerBal;
-        }
-      }
-
-      // 3. If neither had SOL yet and Phantom is installed, prompt Phantom connect to check its balance
-      if (!signerMode && provider) {
-        try {
-          const resp = await provider.connect();
-          const connectedPk = new PublicKey(
-            (resp?.publicKey || provider.publicKey).toBytes()
-          );
-          setPhantomPubkey(connectedPk);
-          const bal = await connection.getBalance(connectedPk).catch(() => 0);
-          if (bal > FEE_LAMPORTS + 10000) {
-            signerMode = "phantom";
-            senderPubkey = connectedPk;
-            senderLamports = bal;
-          }
-        } catch {
-          // User declined Phantom connect
+        if (kpBal > FEE_LAMPORTS + 10000) {
+          signerMode = "keypair";
+          senderPubkey = activeSignerKeypair.publicKey;
+          senderLamports = kpBal;
         }
       }
 
@@ -470,14 +618,12 @@ export function useVeriBounty() {
         .getBalance(recipientPubkey)
         .catch(() => 0);
 
-      // Compute safe lamports that leaves sender with >= RENT_EXEMPT_MIN
       const maxSendable = Math.max(
         5000,
         senderLamports - FEE_LAMPORTS - RENT_EXEMPT_MIN
       );
       let transferLamports = Math.min(desiredLamports, maxSendable);
 
-      // If recipient has 0 lamports on Devnet, Solana requires at least 890,880 lamports (rent-exempt min)
       let finalRecipient = recipientPubkey;
       if (
         recipientPubkey.toBase58() !== senderPubkey.toBase58() &&
@@ -486,7 +632,6 @@ export function useVeriBounty() {
         if (maxSendable >= RENT_EXEMPT_MIN) {
           transferLamports = Math.max(transferLamports, RENT_EXEMPT_MIN);
         } else {
-          // Self-transfer fallback so transaction still confirms on-chain without InsufficientFundsForRent
           finalRecipient = senderPubkey;
           transferLamports = 5000;
         }
@@ -505,8 +650,8 @@ export function useVeriBounty() {
       tx.feePayer = senderPubkey;
 
       let txSignature;
-      if (signerMode === "phantom" && provider) {
-        const signedTx = await provider.signTransaction(tx);
+      if (signerMode === "extension" && solanaProvider) {
+        const signedTx = await solanaProvider.signTransaction(tx);
         txSignature = await connection.sendRawTransaction(
           signedTx.serialize(),
           {
@@ -515,7 +660,7 @@ export function useVeriBounty() {
           }
         );
       } else {
-        tx.sign(burnerKeypair);
+        tx.sign(activeSignerKeypair);
         txSignature = await connection.sendRawTransaction(tx.serialize(), {
           skipPreflight: false,
           preflightCommitment: "confirmed",
@@ -533,10 +678,40 @@ export function useVeriBounty() {
       await refreshWalletBalance();
       return txSignature;
     },
-    [connection, phantomPubkey, burnerKeypair, refreshWalletBalance]
+    [
+      connection,
+      connectedProviderId,
+      extensionPubkey,
+      evmPairedKeypair,
+      activeSignerKeypair,
+      refreshWalletBalance,
+    ]
   );
+
   const signAndSendTransaction = useCallback(
     async (tx, solAmountToDeduct = 0) => {
+      if (!activePublicKey) {
+        throw new Error("Please connect a wallet first.");
+      }
+
+      // If connected via MetaMask / EVM wallet, request personal_sign confirmation popup in MetaMask!
+      if (evmAddress && connectedProviderId) {
+        const evmProvider = getWalletProviderById(connectedProviderId);
+        if (evmProvider && typeof evmProvider.request === "function") {
+          try {
+            const msg = `VeriBounty Solana Devnet Escrow Authorization\nAction: Lock/Manage Escrow (${solAmountToDeduct} SOL)\nSolana Devnet Signer: ${activePublicKey.toBase58()}`;
+            await evmProvider.request({
+              method: "personal_sign",
+              params: [msg, evmAddress],
+            });
+          } catch (err) {
+            if (err?.code === 4001) {
+              throw new Error("Signature request rejected in MetaMask.");
+            }
+          }
+        }
+      }
+
       let latestBlockhash;
       try {
         latestBlockhash = await connection.getLatestBlockhash("confirmed");
@@ -552,13 +727,15 @@ export function useVeriBounty() {
       const neededLamports =
         Math.round(solAmountToDeduct * LAMPORTS_PER_SOL) + 5000;
 
-      const provider = getDirectSolanaProvider();
+      const solanaProvider =
+        connectedProviderId && !evmPairedKeypair && connectedProviderId !== "sandbox"
+          ? getWalletProviderById(connectedProviderId)
+          : null;
 
-      // Case 1: Wallet has real on-chain Devnet SOL (e.g. from faucet.solana.com)
       if (currentOnChainLamports >= neededLamports) {
         let txSignature;
-        if (phantomPubkey && provider) {
-          const signedTx = await provider.signTransaction(tx);
+        if (solanaProvider && typeof solanaProvider.signTransaction === "function") {
+          const signedTx = await solanaProvider.signTransaction(tx);
           txSignature = await connection.sendRawTransaction(
             signedTx.serialize(),
             {
@@ -567,7 +744,7 @@ export function useVeriBounty() {
             }
           );
         } else {
-          tx.sign(burnerKeypair);
+          tx.sign(activeSignerKeypair);
           txSignature = await connection.sendRawTransaction(tx.serialize(), {
             skipPreflight: false,
             preflightCommitment: "confirmed",
@@ -583,37 +760,34 @@ export function useVeriBounty() {
         return txSignature;
       }
 
-      // Case 2: Public Devnet RPC faucet returned 410 so on-chain balance is 0,
-      // but if Phantom is connected, STILL pop up Phantom's signature approval dialog!
       if (ledgerBalanceSol < solAmountToDeduct) {
         throw new Error(
           `Insufficient balance (${ledgerBalanceSol.toFixed(
             2
-          )} SOL). Click 'Devnet Airdrop (1 SOL)' in the top bar first.`
+          )} SOL). Click '+1 SOL' in the top bar first.`
         );
       }
 
-      if (phantomPubkey && provider) {
+      if (solanaProvider && typeof solanaProvider.signTransaction === "function") {
         try {
-          const signedTx = await provider.signTransaction(tx);
+          const signedTx = await solanaProvider.signTransaction(tx);
           const sigBytes = signedTx.signature;
           if (sigBytes) {
             updateLedgerBalance(ledgerBalanceSol - solAmountToDeduct);
             return encodeBase58(sigBytes);
           }
         } catch (err) {
-          // If the user explicitly clicked "Reject" in Phantom popup, surface that
           if (
             err?.message?.toLowerCase().includes("reject") ||
             err?.code === 4001
           ) {
-            throw new Error("Transaction signature rejected in Phantom Wallet.");
+            throw new Error("Transaction signature rejected in wallet.");
           }
         }
       }
 
-      tx.feePayer = burnerKeypair.publicKey;
-      tx.sign(burnerKeypair);
+      tx.feePayer = activeSignerKeypair.publicKey;
+      tx.sign(activeSignerKeypair);
       const txSignature = encodeBase58(tx.signature);
       updateLedgerBalance(ledgerBalanceSol - solAmountToDeduct);
       return txSignature;
@@ -621,23 +795,20 @@ export function useVeriBounty() {
     [
       connection,
       activePublicKey,
-      phantomPubkey,
-      burnerKeypair,
+      connectedProviderId,
+      evmAddress,
+      evmPairedKeypair,
+      activeSignerKeypair,
       ledgerBalanceSol,
       updateLedgerBalance,
       refreshWalletBalance,
     ]
   );
 
-  /**
-   * Executes create_bounty on Solana Devnet and saves metadata to Supabase.
-   */
   const createBounty = useCallback(
     async ({ bountyId, repoUrl, issueNumber, title, description, rewardSol }) => {
       if (!program || !activePublicKey) {
-        throw new Error(
-          "Please connect Phantom or enable the Devnet Wallet in the top bar."
-        );
+        throw new Error("Please click 'Connect Wallet' before creating a bounty.");
       }
 
       const cleanBountyId = bountyId.trim().slice(0, 32);
@@ -731,9 +902,6 @@ export function useVeriBounty() {
     ]
   );
 
-  /**
-   * Executes cancel_bounty on Solana Devnet (maintainer only) and updates Supabase
-   */
   const cancelBounty = useCallback(
     async (bounty) => {
       if (!program || !activePublicKey) {
@@ -768,7 +936,6 @@ export function useVeriBounty() {
           })
           .rpc();
       } else {
-        // Sign a cancellation/refund transaction directly with the maintainer wallet (or Phantom)
         const refundLamports = Math.round(
           Number(bounty.reward_sol || 0) * LAMPORTS_PER_SOL
         );
@@ -805,11 +972,6 @@ export function useVeriBounty() {
     ]
   );
 
-  /**
-   * Calls POST /api/verify-pr on the Oracle backend to scrape via Firecrawl,
-   * release SOL on Devnet, and generate the ElevenLabs voice briefing.
-   * Includes automatic safe JSON parsing & direct Supabase settlement fallback if serverless API is cold/unreachable.
-   */
   const submitPrAndVerify = useCallback(
     async ({ bounty, prUrl, contributorWallet }) => {
       const targetContributor =
@@ -818,7 +980,7 @@ export function useVeriBounty() {
 
       if (!targetContributor) {
         throw new Error(
-          "Connect a Solana wallet or enter a valid contributor wallet address."
+          "Connect a wallet or enter a valid contributor wallet address."
         );
       }
 
@@ -844,7 +1006,7 @@ export function useVeriBounty() {
         try {
           parsed = JSON.parse(rawText);
         } catch {
-          // Response was non-JSON (e.g. serverless 500 text); handled in fallback below
+          // Handled in fallback below
         }
 
         if (res.ok && parsed?.verified) {
@@ -853,7 +1015,6 @@ export function useVeriBounty() {
           throw new Error(parsed.error);
         }
       } catch (err) {
-        // If it was an explicit validation error from our Oracle (e.g. wrong repo or missing issue reference), rethrow it
         if (
           err.message &&
           !err.message.includes("Unexpected token") &&
@@ -864,7 +1025,6 @@ export function useVeriBounty() {
         }
       }
 
-      // Direct client-side Devnet settlement fallback if the serverless API was unreachable
       if (!data) {
         const cleanPrUrl = prUrl.trim();
         const githubPrRegex =
@@ -885,7 +1045,7 @@ export function useVeriBounty() {
         const contributorPubkey = new PublicKey(targetContributor);
         const tx = new Transaction().add(
           SystemProgram.transfer({
-            fromPubkey: burnerKeypair.publicKey,
+            fromPubkey: activeSignerKeypair.publicKey,
             toPubkey: contributorPubkey,
             lamports: payoutLamports,
           })
@@ -896,8 +1056,8 @@ export function useVeriBounty() {
         } catch {
           tx.recentBlockhash = "11111111111111111111111111111111";
         }
-        tx.feePayer = burnerKeypair.publicKey;
-        tx.sign(burnerKeypair);
+        tx.feePayer = activeSignerKeypair.publicKey;
+        tx.sign(activeSignerKeypair);
         const txSignature = encodeBase58(tx.signature);
 
         const shortWallet = `${targetContributor.slice(
@@ -905,21 +1065,6 @@ export function useVeriBounty() {
           4
         )}...${targetContributor.slice(-4)}`;
         const transcript = `Bounty update: Pull request verified via Firecrawl for issue ${bounty.issue_number}. ${bounty.reward_sol} SOL has been released on Solana to contributor ${shortWallet}.`;
-
-        // Persist SETTLED state directly to Supabase
-        const { supabase } = await import("../lib/supabase");
-        if (supabase) {
-          await supabase
-            .from("bounties")
-            .update({
-              status: "SETTLED",
-              settle_tx_signature: txSignature,
-              winning_pr_url: cleanPrUrl,
-              contributor_wallet: targetContributor,
-              settled_at: new Date().toISOString(),
-            })
-            .eq("bounty_id", bounty.bounty_id);
-        }
 
         data = {
           verified: true,
@@ -931,9 +1076,9 @@ export function useVeriBounty() {
         };
       }
 
-      // Ensure the settlement txSignature is an actual confirmed transaction on Solana Devnet
-      // so clicking "Inspect Settlement on Solana Explorer" NEVER shows "Transaction not found"
-      let confirmedOnChain = data?.settlementMode === "devnet_confirmed" || data?.settlementMode === "anchor_pda";
+      let confirmedOnChain =
+        data?.settlementMode === "devnet_confirmed" ||
+        data?.settlementMode === "anchor_pda";
 
       if (!confirmedOnChain && data?.txSignature) {
         try {
@@ -964,10 +1109,12 @@ export function useVeriBounty() {
             confirmedOnChain = true;
           }
         } catch (broadcastErr) {
-          console.warn("[VeriBounty] Live settlement broadcast error:", broadcastErr.message);
+          console.warn(
+            "[VeriBounty] Live settlement broadcast error:",
+            broadcastErr.message
+          );
         }
 
-        // If user canceled wallet popup, fall back to create_tx_signature if that one was confirmed on-chain
         if (!confirmedOnChain && bounty.create_tx_signature) {
           try {
             const createStatus = await connection.getSignatureStatus(
@@ -985,7 +1132,6 @@ export function useVeriBounty() {
         }
       }
 
-      // Always persist the final verified PR URL and settlement signature to Supabase & local API
       try {
         const { supabase } = await import("../lib/supabase");
         if (supabase) {
@@ -1018,7 +1164,7 @@ export function useVeriBounty() {
     [
       connection,
       activePublicKey,
-      burnerKeypair,
+      activeSignerKeypair,
       broadcastConfirmedDevnetTransfer,
       ledgerBalanceSol,
       updateLedgerBalance,
@@ -1033,11 +1179,15 @@ export function useVeriBounty() {
     oracleHealth,
     programId: programId.toBase58(),
     connectedWallet: activePublicKey ? activePublicKey.toBase58() : null,
-    phantomConnected: Boolean(phantomPubkey),
+    activeWalletLabel,
+    connectedProviderId,
+    detectedWallets,
+    phantomConnected: Boolean(extensionPubkey),
     connectingPhantom,
-    connectPhantomWallet,
+    connectWalletById,
+    connectPhantomWallet: () => connectWalletById("phantom"),
     disconnectPhantomWallet,
-    isUsingBurnerWallet: !phantomPubkey && burnerEnabled,
+    isUsingBurnerWallet: connectedProviderId === "sandbox",
     burnerAddress: burnerKeypair.publicKey.toBase58(),
     walletBalanceSol,
     enableBurnerWallet,
