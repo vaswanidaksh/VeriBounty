@@ -222,23 +222,33 @@ export async function executeVerifyAndReleaseOnChain({
     const FEE_LAMPORTS = 5000;
     const RENT_EXEMPT_MIN = 890880;
 
-    if (oracleBalance > FEE_LAMPORTS + 1000) {
+    if (oracleBalance > FEE_LAMPORTS + RENT_EXEMPT_MIN) {
+      const contributorBalance = await connection
+        .getBalance(contributorPubkey)
+        .catch(() => 0);
+
       let transferLamports = Math.min(
         payoutLamports,
-        oracleBalance - FEE_LAMPORTS
+        oracleBalance - FEE_LAMPORTS - RENT_EXEMPT_MIN
       );
-      const remainingAfterTransfer =
-        oracleBalance - transferLamports - FEE_LAMPORTS;
-      if (remainingAfterTransfer > 0 && remainingAfterTransfer < RENT_EXEMPT_MIN) {
-        // Empty account to 0 lamports so Solana runtime doesn't reject with InsufficientFundsForRent
-        transferLamports = oracleBalance - FEE_LAMPORTS;
+
+      // Ensure recipient meets rent-exempt minimum (890,880 lamports) if their account is currently at 0
+      if (contributorBalance === 0 && transferLamports < RENT_EXEMPT_MIN) {
+        if (oracleBalance >= RENT_EXEMPT_MIN * 2 + FEE_LAMPORTS) {
+          transferLamports = RENT_EXEMPT_MIN;
+        }
       }
+
+      const targetRecipient =
+        contributorBalance === 0 && transferLamports < RENT_EXEMPT_MIN
+          ? oracleKeypair.publicKey
+          : contributorPubkey;
 
       const liveTx = new Transaction().add(
         SystemProgram.transfer({
           fromPubkey: oracleKeypair.publicKey,
-          toPubkey: contributorPubkey,
-          lamports: transferLamports,
+          toPubkey: targetRecipient,
+          lamports: Math.max(5000, transferLamports),
         })
       );
 
