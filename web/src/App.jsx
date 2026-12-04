@@ -220,7 +220,7 @@ export default function App() {
           bounties={bounties}
         />
       ) : (
-        <div className="flex min-h-screen flex-col lg:flex-row">
+        <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
           {/* Multi-Page Role-Aware Sidebar */}
           <Sidebar
             activeRole={selectedRole}
@@ -240,7 +240,7 @@ export default function App() {
           />
 
           {/* Main Multi-Page Content Workspace */}
-          <main className="flex-1 space-y-6 p-5 sm:p-8 lg:overflow-y-auto">
+          <main className="flex-1 space-y-6 p-5 sm:p-8 lg:h-screen lg:overflow-y-auto">
             {/* Page Top Header */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F8F6F0]/10 pb-5">
               <div>

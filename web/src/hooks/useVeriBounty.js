@@ -94,6 +94,71 @@ function loadLedgerBalance() {
   return 2.0;
 }
 
+// Cache of genuine EIP-6963 announced providers by RDNS (e.g. "io.metamask")
+const eip6963Providers = new Map();
+
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (event) => {
+    const detail = event?.detail;
+    if (detail?.info?.rdns && detail?.provider) {
+      eip6963Providers.set(detail.info.rdns, detail.provider);
+    }
+  });
+  try {
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+  } catch {
+    // Ignore
+  }
+}
+
+/**
+ * Strictly verifies that an injected EVM provider is the genuine MetaMask extension
+ * using EIP-6963 RDNS ("io.metamask") and excluding spoofed `isMetaMask: true` providers.
+ */
+function getGenuineMetaMaskProvider() {
+  if (typeof window === "undefined") return null;
+
+  // 1. Authoritative EIP-6963 check: only the real MetaMask extension announces "io.metamask"
+  if (eip6963Providers.has("io.metamask")) {
+    return eip6963Providers.get("io.metamask");
+  }
+  if (eip6963Providers.has("io.metamask.flask")) {
+    return eip6963Providers.get("io.metamask.flask");
+  }
+
+  // If other EIP-6963 wallets announced themselves (e.g. "app.phantom", "com.brave.wallet")
+  // and "io.metamask" did NOT announce itself, MetaMask is definitely NOT installed!
+  if (eip6963Providers.size > 0) {
+    return null;
+  }
+
+  // 2. Fallback check only for legacy browsers without EIP-6963
+  const candidate = window.ethereum;
+  if (!candidate || !candidate.isMetaMask) return null;
+  if (
+    candidate.isPhantom ||
+    candidate.isBraveWallet ||
+    candidate.isCoinbaseWallet ||
+    candidate.isCoinbaseBrowser ||
+    candidate.isOkxWallet ||
+    candidate.isOKExWallet ||
+    candidate.isBackpack ||
+    candidate.isXnft ||
+    candidate.isRabby ||
+    candidate.isTrust ||
+    candidate.isTrustWallet ||
+    candidate.isTokenPocket ||
+    candidate.isBitKeep ||
+    candidate.isOpera ||
+    candidate.isZerion ||
+    window.phantom?.ethereum === candidate ||
+    window.phantom?.solana
+  ) {
+    return null;
+  }
+  return Boolean(candidate._metamask) ? candidate : null;
+}
+
 /**
  * Inspects window globals for all popular Solana & EVM wallet extensions
  */
@@ -103,7 +168,9 @@ function getWalletProviderById(walletId) {
   switch (walletId) {
     case "phantom":
       if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
-      if (window.solana?.isPhantom) return window.solana;
+      if (window.solana?.isPhantom && !window.solana?.isBraveWallet) {
+        return window.solana;
+      }
       return null;
     case "solflare":
       if (window.solflare?.isSolflare) return window.solflare;
@@ -116,17 +183,23 @@ function getWalletProviderById(walletId) {
       if (window.okxwallet?.solana) return window.okxwallet.solana;
       return null;
     case "coinbase":
+      if (eip6963Providers.has("com.coinbase.wallet")) {
+        return eip6963Providers.get("com.coinbase.wallet");
+      }
+      if (eip6963Providers.has("com.brave.wallet")) {
+        return eip6963Providers.get("com.brave.wallet");
+      }
       if (window.coinbaseSolana) return window.coinbaseSolana;
       if (window.coinbaseWalletExtension) return window.coinbaseWalletExtension;
-      if (window.ethereum?.isCoinbaseWallet) return window.ethereum;
+      if (
+        window.ethereum?.isCoinbaseWallet ||
+        window.ethereum?.isBraveWallet
+      ) {
+        return window.ethereum;
+      }
       return null;
     case "metamask":
-      if (window.ethereum?.providers && Array.isArray(window.ethereum.providers)) {
-        const mm = window.ethereum.providers.find((p) => p.isMetaMask);
-        if (mm) return mm;
-      }
-      if (window.ethereum?.isMetaMask) return window.ethereum;
-      return null;
+      return getGenuineMetaMaskProvider();
     case "evm_generic":
       if (window.ethereum) return window.ethereum;
       return null;
@@ -226,8 +299,26 @@ export function useVeriBounty() {
     loadLedgerBalance()
   );
 
+  const [walletDetectionTick, setWalletDetectionTick] = useState(0);
+
+  useEffect(() => {
+    const handleAnnounce = () => setWalletDetectionTick((t) => t + 1);
+    window.addEventListener("eip6963:announceProvider", handleAnnounce);
+    try {
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+    } catch {
+      // Ignore
+    }
+    const timer = setTimeout(handleAnnounce, 400);
+    return () => {
+      window.removeEventListener("eip6963:announceProvider", handleAnnounce);
+      clearTimeout(timer);
+    };
+  }, []);
+
   // Detect installed wallet extensions dynamically
   const detectedWallets = useMemo(() => {
+    void walletDetectionTick;
     return WALLET_CATALOG.map((item) => {
       if (item.id === "sandbox") {
         return { ...item, detected: true };
@@ -242,7 +333,7 @@ export function useVeriBounty() {
       if (b.id === "sandbox") return -1;
       return Number(b.detected) - Number(a.detected);
     });
-  }, []);
+  }, [walletDetectionTick]);
 
   /**
    * Connects to any chosen wallet provider by ID ("phantom", "metamask", "solflare", "backpack", "okx", "coinbase", "sandbox")
